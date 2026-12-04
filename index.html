@@ -20,14 +20,14 @@
         header {
             background: linear-gradient(135deg, var(--primary), var(--secondary));
             color: #ffffff; padding: 20px; border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 18px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 16px;
             display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
         }
-        header h1 { margin: 0 0 4px 0; font-size: 1.65rem; }
+        header h1 { margin: 0 0 4px 0; font-size: 1.6rem; }
         header p { margin: 0; font-size: 0.95rem; opacity: 0.95; }
-        .auth-bar {
+        .auth-box-header {
             background: rgba(255,255,255,0.16); padding: 10px 14px; border-radius: 8px;
-            font-size: 0.88rem; display: flex; flex-direction: column; gap: 6px; min-width: 260px;
+            font-size: 0.88rem; max-width: 390px;
         }
         .panel {
             background: var(--card); padding: 22px; border-radius: 12px;
@@ -47,7 +47,6 @@
         .btn-secondary:hover:not(:disabled) { background: #115e59; }
         .btn-outline { background: #ffffff; color: var(--primary); border-color: var(--primary); }
         .btn-outline:hover:not(:disabled) { background: #eff6ff; }
-        .btn-warn { background: #fffbeb; color: #92400e; border-color: #f59e0b; }
         .btn-danger { background: #fef2f2; color: #991b1b; border-color: #fca5a5; }
         .btn-lg { padding: 14px 22px; font-size: 1.05rem; }
 
@@ -72,9 +71,7 @@
         .step-pill.active { background: var(--primary); color: #ffffff; }
         .step-pill.done { background: #d1fae5; color: #065f46; }
 
-        .form-grid {
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;
-        }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
         .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
         label.field-label { font-weight: 700; color: var(--primary); font-size: 0.95rem; }
         input[type="text"], input[type="email"], input[type="password"], select, textarea {
@@ -101,7 +98,7 @@
         }
         .save-status {
             font-size: 0.88rem; font-weight: 700; padding: 5px 10px; border-radius: 6px;
-            background: #f1f5f9; color: #334155;
+            background: #f1f5f9; color: #334155; display: inline-flex; align-items: center; gap: 8px;
         }
         .save-status.saving { background: #fef3c7; color: #92400e; }
         .save-status.saved { background: #d1fae5; color: #065f46; }
@@ -126,8 +123,8 @@
             padding: 12px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.92rem;
         }
         .banner-storage {
-            background: #f8fafc; border: 1px solid var(--border); padding: 10px 14px;
-            border-radius: 8px; margin-bottom: 16px; font-size: 0.88rem;
+            background: #ffffff; border: 1.5px solid var(--border); padding: 12px 16px;
+            border-radius: 10px; margin-bottom: 16px; font-size: 0.9rem;
             display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
         }
 
@@ -155,7 +152,11 @@
             display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
             margin-top: 18px; padding-top: 14px; border-top: 1.5px solid var(--border);
         }
-        .help-text { font-size: 0.86rem; color: #475569; margin: 3px 0 0 0; }
+        .help-text { font-size: 0.88rem; color: #475569; margin: 4px 0 0 0; }
+        .preview-box {
+            background: #f8fafc; border: 1px solid var(--border); border-radius: 7px;
+            padding: 10px; font-size: 0.88rem; white-space: pre-wrap; margin-top: 8px;
+        }
     </style>
 </head>
 <body>
@@ -166,69 +167,64 @@
             <h1>Laboratorio Metodológico: ProyectaEC</h1>
             <p>Planificación Interdisciplinaria por Proyectos — Subnivel Medio (5.º, 6.º y 7.º EGB)</p>
         </div>
-        <div class="auth-bar" id="authStatusBox">
-            <div id="authUserLabel"><strong>Acceso docente:</strong> Modo local en este navegador</div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-outline" style="padding:5px 10px; font-size:0.82rem;" onclick="alternarPanelCuenta()">Configurar cuenta docente (Nube)</button>
-            </div>
+        <div class="auth-box-header" id="headerAccountSummary">
+            Puedes guardar proyectos en este navegador. El acceso desde otros dispositivos todavía no está habilitado.
         </div>
     </header>
 
-    <!-- PANEL OPCIONAL DE AUTENTICACIÓN DOCENTE EN NUBE (FIREBASE) -->
-    <section id="panelCuentaDocente" class="panel hidden">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <h3 style="margin:0; color:var(--primary);">Acceso docente y sincronización entre dispositivos</h3>
-            <button type="button" class="btn btn-outline" onclick="alternarPanelCuenta()">Cerrar panel</button>
-        </div>
-        <p class="help-text" style="margin-top:6px;">
-            Para recuperar tus proyectos desde cualquier computadora con tu correo y contraseña, conecta tu proyecto de Firebase en <code>FIREBASE_CONFIG</code> dentro del código. Mientras no esté conectado, el sistema funciona en modo local en este navegador.
-        </p>
-        <div id="cloudAuthForm" style="margin-top:12px;">
-            <div class="form-grid">
-                <div class="form-group">
-                    <label class="field-label" for="authEmail">Correo electrónico institucional o personal del docente:</label>
-                    <input type="email" id="authEmail" placeholder="docente@educacion.gob.ec">
-                </div>
-                <div class="form-group">
-                    <label class="field-label" for="authPassword">Contraseña (mínimo 6 caracteres):</label>
-                    <input type="password" id="authPassword" placeholder="********">
-                </div>
-            </div>
-            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-primary" onclick="iniciarSesionDocente()">Iniciar sesión</button>
-                <button type="button" class="btn btn-secondary" onclick="registrarDocente()">Crear cuenta docente</button>
-                <button type="button" id="btnCerrarSesionCloud" class="btn btn-danger hidden" onclick="cerrarSesionDocente()">Cerrar sesión</button>
-            </div>
-            <div id="authFeedback" style="margin-top:10px; font-size:0.9rem;"></div>
-        </div>
-    </section>
-
-    <!-- BARRA DE ESTADO DE ALMACENAMIENTO Y COPIA DE SEGURIDAD -->
+    <!-- BARRA DE ESTADO DE ALMACENAMIENTO, CUENTA DOCENTE (SI ESTÁ HABILITADA) Y RESPALDO -->
     <div class="banner-storage">
-        <div id="storageModeBanner">
-            <strong>Almacenamiento activo:</strong> Guardado en este navegador (la recuperación automática entre dispositivos distintos requiere configurar Firebase).
+        <div id="storageBannerText">
+            Puedes guardar proyectos en este navegador. El acceso desde otros dispositivos todavía no está habilitado.
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-outline" style="padding:6px 11px; font-size:0.84rem;" onclick="exportarRespaldoJson()">Exportar copia de respaldo (.json)</button>
-            <label class="btn btn-outline" style="padding:6px 11px; font-size:0.84rem; margin:0;">
-                Importar copia (.json)
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button type="button" id="btnAbrirCuentaCloud" class="btn btn-secondary hidden" style="padding:7px 12px; font-size:0.86rem;" onclick="alternarPanelCuentaCloud()">Cuenta docente</button>
+            <button type="button" id="btnImportarLocalACloud" class="btn btn-outline hidden" style="padding:7px 12px; font-size:0.86rem;" onclick="importarProyectosLocalesACuenta()">Importar proyectos locales a mi cuenta</button>
+            <button type="button" class="btn btn-outline" style="padding:7px 12px; font-size:0.86rem;" onclick="exportarRespaldoJson()">Exportar respaldo (.json)</button>
+            <label class="btn btn-outline" style="padding:7px 12px; font-size:0.86rem; margin:0;">
+                Importar respaldo (.json)
                 <input type="file" accept=".json" style="display:none;" onchange="importarRespaldoJson(event)">
             </label>
         </div>
     </div>
 
+    <!-- PANEL DE ACCESO DOCENTE EN NUBE (SOLO SE MUESTRA CUANDO FIREBASE ESTÁ CONECTADO) -->
+    <section id="panelCuentaCloud" class="panel hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <h3 style="margin:0; color:var(--primary);">Acceso a cuenta docente</h3>
+            <button type="button" class="btn btn-outline" onclick="alternarPanelCuentaCloud()">Cerrar</button>
+        </div>
+        <p class="help-text">Inicia sesión con tu correo y contraseña para sincronizar tus proyectos entre dispositivos.</p>
+        <div id="cloudLoginFields" class="form-grid" style="margin-top:12px;">
+            <div class="form-group">
+                <label class="field-label" for="cloudEmailInput">Correo electrónico del docente:</label>
+                <input type="email" id="cloudEmailInput" placeholder="docente@educacion.gob.ec">
+            </div>
+            <div class="form-group">
+                <label class="field-label" for="cloudPassInput">Contraseña:</label>
+                <input type="password" id="cloudPassInput" placeholder="Mínimo 6 caracteres">
+            </div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" id="btnCloudLogin" class="btn btn-primary" onclick="iniciarSesionDocente()">Iniciar sesión</button>
+            <button type="button" id="btnCloudRegister" class="btn btn-secondary" onclick="registrarDocente()">Crear cuenta docente</button>
+            <button type="button" id="btnCloudLogout" class="btn btn-danger hidden" onclick="cerrarSesionDocente()">Cerrar sesión</button>
+        </div>
+        <div id="cloudAuthMensaje" style="margin-top:10px; font-size:0.92rem;"></div>
+    </section>
+
     <!-- ====================================================================== -->
-    <!-- PANTALLA 1: INICIO (DOS OPCIONES PRINCIPALES)                          -->
+    <!-- PANTALLA 1: INICIO                                                     -->
     <!-- ====================================================================== -->
     <section id="vistaInicio" class="panel">
         <h2 style="margin-top:0; color:var(--primary);">Bienvenido/a al Laboratorio ProyectaEC</h2>
-        <p style="margin-top:0; color:#334155;">Selecciona una acción para comenzar o retomar tu planificación interdisciplinaria:</p>
+        <p style="margin-top:0; color:#334155;">Elige una opción para comenzar o retomar tu planificación:</p>
 
         <div class="home-cards">
             <div class="home-card">
                 <div>
                     <h3>Crear un proyecto nuevo</h3>
-                    <p>Configura en 3 pasos sencillos el año de básica, las asignaturas, la duración total y la organización de los equipos con sus apoyos inclusivos.</p>
+                    <p>Configura en 3 pasos el año de básica, las asignaturas, la duración total del proyecto y los equipos de trabajo.</p>
                 </div>
                 <button type="button" class="btn btn-primary btn-lg" onclick="iniciarNuevoProyecto()">Crear un proyecto nuevo</button>
             </div>
@@ -236,7 +232,7 @@
             <div class="home-card">
                 <div>
                     <h3>Continuar un proyecto guardado</h3>
-                    <p>Recupera un proyecto existente por su código (ejemplo: <strong>K001</strong>) o selecciónalo de tu lista para seguir registrando avances, evaluar o avanzar de fase.</p>
+                    <p>Abre un proyecto existente desde la lista o búscalo por su código (ejemplo: <strong>K001</strong>) para recuperar equipos, guías, seguimiento y notas.</p>
                 </div>
                 <button type="button" class="btn btn-secondary btn-lg" onclick="abrirVistaContinuar()">Continuar un proyecto guardado</button>
             </div>
@@ -244,18 +240,24 @@
     </section>
 
     <!-- ====================================================================== -->
-    <!-- PANTALLA 2: CONTINUAR PROYECTO GUARDADO (LISTA Y BÚSQUEDA POR CÓDIGO)  -->
+    <!-- PANTALLA 2: MIS PROYECTOS GUARDADOS Y BÚSQUEDA POR CÓDIGO              -->
     <!-- ====================================================================== -->
     <section id="vistaContinuar" class="panel hidden">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
             <h2 style="margin:0; color:var(--primary);">Mis proyectos guardados</h2>
-            <button type="button" class="btn btn-outline" onclick="irAInicio()">Volver a mis proyectos</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" onclick="iniciarNuevoProyecto()">Crear un proyecto nuevo</button>
+                <button type="button" class="btn btn-outline" onclick="irAInicio()">Volver al inicio</button>
+            </div>
         </div>
 
-        <div class="form-grid" style="background:#f8fafc; padding:14px; border-radius:8px; border:1px solid var(--border); margin-bottom:16px;">
+        <div style="background:#f8fafc; padding:14px; border-radius:8px; border:1px solid var(--border); margin-bottom:16px;">
             <div class="form-group" style="margin:0;">
-                <label class="field-label" for="buscarCodigoInput">Buscar por código o nombre del proyecto:</label>
-                <input type="text" id="buscarCodigoInput" placeholder="Ejemplo: K001 o Costa" oninput="renderizarListaProyectosGuardados()">
+                <label class="field-label" for="buscarCodigoInput">Buscar proyecto por código o nombre (ejemplo: K001):</label>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <input type="text" id="buscarCodigoInput" style="flex:1; min-width:220px;" placeholder="Escribe K001 o parte del nombre..." oninput="renderizarListaProyectosGuardados()">
+                    <button type="button" class="btn btn-outline" onclick="document.getElementById('buscarCodigoInput').value=''; renderizarListaProyectosGuardados();">Limpiar búsqueda</button>
+                </div>
             </div>
         </div>
 
@@ -263,12 +265,12 @@
     </section>
 
     <!-- ====================================================================== -->
-    <!-- PANTALLA 3: RECORRIDO GUIADO EN 3 PASOS PARA CREAR PROYECTO NUEVO      -->
+    <!-- PANTALLA 3: RECORRIDO EN 3 PASOS PARA CREAR PROYECTO NUEVO             -->
     <!-- ====================================================================== -->
     <section id="vistaWizard" class="panel hidden">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-            <h2 style="margin:0; color:var(--primary);">Configuración de proyecto nuevo</h2>
-            <button type="button" class="btn btn-outline" onclick="irAInicio()">Volver a mis proyectos</button>
+            <h2 style="margin:0; color:var(--primary);">Crear un proyecto nuevo</h2>
+            <button type="button" class="btn btn-outline" onclick="irAInicio()">Volver al inicio</button>
         </div>
 
         <div class="stepper">
@@ -303,7 +305,7 @@
                             <option value="3 Semanas" selected>3 Semanas (Total Proyecto)</option>
                             <option value="4 Semanas">4 Semanas (Total Proyecto)</option>
                         </select>
-                        <p class="help-text">La duración total corresponde al conjunto de sus fases. La fase de Investigación se organiza siempre en 4 sesiones de hasta 50 minutos.</p>
+                        <p class="help-text">La fase de Investigación se organiza en cuatro sesiones de hasta 50 minutos.</p>
                     </div>
                 </div>
 
@@ -322,9 +324,9 @@
             </div>
 
             <div class="form-group" style="margin-top:8px;">
-                <label class="field-label" for="wizTituloSelect">Nombre del proyecto (elige una propuesta o personalízalo abajo):</label>
+                <label class="field-label" for="wizTituloSelect">Nombre del proyecto:</label>
                 <select id="wizTituloSelect" onchange="document.getElementById('wizNombreProyecto').value = this.value"></select>
-                <input type="text" id="wizNombreProyecto" placeholder="Escribe o ajusta el nombre del proyecto" style="margin-top:6px;">
+                <input type="text" id="wizNombreProyecto" placeholder="Escribe o personaliza el nombre del proyecto" style="margin-top:6px;">
             </div>
 
             <div class="nav-footer">
@@ -344,7 +346,6 @@
                     <option value="5" selected>5 Equipos (Grupo A, B, C, D, E)</option>
                 </select>
             </div>
-            <p class="help-text" style="margin-bottom:12px;">Registra los integrantes, los roles acordados y cualquier apoyo pedagógico necesario (usa identificadores anónimos como Est. A1 si vas a imprimir fichas compartidas).</p>
             <div id="contenedorConfigGruposWizard"></div>
 
             <div class="nav-footer">
@@ -356,18 +357,18 @@
         <!-- PASO 3: REVISAR Y GENERAR -->
         <div id="wizardPaso3" class="hidden">
             <h3 style="color:var(--primary); margin-top:0;">Paso 3. Revisar y generar</h3>
-            <p class="help-text" style="margin-bottom:12px;">Verifica los datos antes de crear el proyecto. Si deseas cambiar algo, regresa al paso correspondiente.</p>
             <div id="resumenWizardContainer"></div>
+            <div id="wizardErrorGuardado" class="hidden" style="margin-top:12px;"></div>
 
             <div class="nav-footer">
                 <button type="button" class="btn btn-outline" onclick="irAPasoWizard(2)">Anterior</button>
-                <button type="button" class="btn btn-secondary btn-lg" onclick="finalizarYGenerarProyecto()">Generar fase 1</button>
+                <button type="button" id="btnGenerarFase1" class="btn btn-secondary btn-lg" onclick="finalizarYGenerarProyecto()">Generar fase 1</button>
             </div>
         </div>
     </section>
 
     <!-- ====================================================================== -->
-    <!-- PANTALLA 4: ESPACIO DE TRABAJO DEL PROYECTO ACTIVO (CON PESTAÑAS)      -->
+    <!-- PANTALLA 4: PROYECTO ACTIVO CON PESTAÑAS                               -->
     <!-- ====================================================================== -->
     <section id="vistaProyectoActivo" class="hidden">
         <div class="project-topbar">
@@ -375,7 +376,7 @@
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
                     <span class="code-badge" id="activoCodigoBadge">Código: K001</span>
                     <span class="code-badge" style="background:#ecfdf5; color:#065f46; border-color:#6ee7b7;" id="activoFaseBadge">Fase actual: Investigación</span>
-                    <span class="save-status" id="activoSaveStatus">Cambios guardados</span>
+                    <span class="save-status" id="activoSaveStatus">Proyecto guardado</span>
                 </div>
                 <h2 style="margin:0; color:var(--primary); font-size:1.25rem;" id="activoTituloHeading">Nombre del Proyecto</h2>
                 <div style="font-size:0.88rem; color:#475569;" id="activoMetaSub">Grado • Asignaturas • Duración</div>
@@ -388,16 +389,14 @@
             </div>
         </div>
 
-        <!-- SELECTOR DE GRUPO SIEMPRE VISIBLE -->
         <div class="group-selector-bar">
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                 <label class="field-label" for="activoGrupoSelect" style="margin:0;">Equipo seleccionado:</label>
-                <select id="activoGrupoSelect" style="width:auto; min-width:280px; font-weight:700;" onchange="cambiarGrupoActivo(parseInt(this.value))"></select>
+                <select id="activoGrupoSelect" style="width:auto; min-width:280px; font-weight:700;" onchange="cambiarGrupoActivo(parseInt(this.value, 10))"></select>
             </div>
             <div id="activoGrupoResumen" style="font-size:0.88rem; color:#1e3a8a; font-weight:600;"></div>
         </div>
 
-        <!-- PESTAÑAS PRINCIPALES (MUESTRA ÚNICAMENTE LA PESTAÑA ACTIVA) -->
         <div class="main-tabs">
             <button type="button" id="tabBtnGuias" class="main-tab-btn active" onclick="cambiarPestanaProyecto('guias')">Guías de investigación</button>
             <button type="button" id="tabBtnSesiones" class="main-tab-btn" onclick="cambiarPestanaProyecto('sesiones')">Seguimiento de sesiones</button>
@@ -405,20 +404,21 @@
             <button type="button" id="tabBtnFases" class="main-tab-btn" onclick="cambiarPestanaProyecto('fases')">Continuar este proyecto (Fases 2 y 3)</button>
         </div>
 
-        <!-- CONTENIDO DE PESTAÑA ACTIVA -->
         <div id="contenidoPestanaActiva"></div>
     </section>
 </div>
-<!-- SDKs opcionales de Firebase (se activan solo si completas FIREBASE_CONFIG) -->
+<!-- SDKs de Firebase (se activan automáticamente solo cuando FIREBASE_CONFIG tiene apiKey) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
 <script>
 // ============================================================================
-// CONFIGURACIÓN DE BASE DE DATOS REAL (FIREBASE AUTH + CLOUD FIRESTORE)
-// Pega aquí los datos de tu proyecto Firebase para sincronizar entre equipos.
-// Mientras apiKey esté vacío (""), funciona en modo local en este navegador.
+// CONFIGURACIÓN EXTERNA (ADMINISTRADORA)
+// 1. FIREBASE_CONFIG: Pega aquí las credenciales públicas de tu app web Firebase.
+//    Mientras apiKey esté vacío (""), funciona en modo local en este navegador.
+// 2. EMAIL_SERVICE_URL: URL de tu función serverless (ej. Vercel) para enviar correos.
+//    Mientras esté vacío (""), la opción de correo permanece oculta y limpia.
 // ============================================================================
 const FIREBASE_CONFIG = {
     apiKey: "",
@@ -429,25 +429,25 @@ const FIREBASE_CONFIG = {
     appId: ""
 };
 
-// Opcional: URL de función serverless para envío automático de correo con PDF
 const EMAIL_SERVICE_URL = "";
 
-const LOCAL_DB_KEY = "proyectaec_proyectos_db_v4";
-const LOCAL_ACTIVE_SESSION_KEY = "proyectaec_sesion_activa_v4";
+// Clave única unificada de almacenamiento local + migración de versiones previas
+const STORAGE_KEY_UNIFICADA = "proyectaec_proyectos_unificado_v5";
+const CLAVES_LEGADO_MIGRACION = ["proyectaec_proyectos_db_v4", "proyectaec_proyectos_db_v3", "proyectaec_proyectos"];
+const SESSION_NAV_KEY = "proyectaec_nav_estado_v5";
 
-let firebaseApp = null;
+let firebaseHabilitado = false;
 let authService = null;
 let dbService = null;
-let usuarioDocente = null; // { uid, email } cuando hay sesión Firebase
+let usuarioDocente = null; // { uid, email }
 
-let proyectosDocente = []; // Lista de proyectos del docente activo
-let proyectoActivo = null; // Proyecto actualmente abierto
+let proyectosCache = [];
+let proyectoActivo = null;
 let grupoActivoIdx = 0;
 let pestanaActiva = "guias";
-let timerGuardadoAuto = null;
+let timerAutoguardado = null;
 let envioCorreoEnCurso = false;
 
-// Estado temporal del asistente de creación (Wizard 3 pasos)
 let draftWizard = {
     docente: "",
     grado: "7mo",
@@ -519,144 +519,259 @@ const CRITERIOS_RUBRICA = [
 ];
 
 // ============================================================================
-// 1. INICIALIZACIÓN, FIREBASE AUTH/FIRESTORE Y RESTAURACIÓN TRAS RECARGA
+// 1. CAPA UNIFICADA DE ALMACENAMIENTO Y MIGRACIÓN SIN PÉRDIDA DE DATOS
 // ============================================================================
-window.addEventListener("DOMContentLoaded", async () => {
-    inicializarFirebaseSiExiste();
-    if (!authService) {
-        cargarProyectosDesdeNavegador();
-        restaurarEstadoNavegacionTrasRecarga();
+function normalizarCodigo(codigo) {
+    return String(codigo || "").replace(/\s+/g, "").toUpperCase();
+}
+
+function leerProyectosLocalesSeguro() {
+    let lista = [];
+    try {
+        const rawActual = localStorage.getItem(STORAGE_KEY_UNIFICADA);
+        if (rawActual) {
+            const parsed = JSON.parse(rawActual);
+            if (Array.isArray(parsed)) lista = parsed;
+        }
+    } catch (e) {
+        console.error("Error leyendo almacenamiento local:", e);
     }
-});
 
-function inicializarFirebaseSiExiste() {
-    if (FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && typeof firebase !== "undefined") {
+    // Migrar proyectos de claves anteriores sin duplicar ni sobrescribir
+    let huboMigracion = false;
+    CLAVES_LEGADO_MIGRACION.forEach(claveVieja => {
         try {
-            firebaseApp = firebase.initializeApp(FIREBASE_CONFIG);
-            authService = firebase.auth();
-            dbService = firebase.firestore();
-
-            authService.onAuthStateChanged(async (user) => {
-                if (user) {
-                    usuarioDocente = { uid: user.uid, email: user.email };
-                    document.getElementById("authUserLabel").innerHTML = `<strong>Docente conectado:</strong> ${escaparHtml(user.email)}`;
-                    document.getElementById("btnCerrarSesionCloud").classList.remove("hidden");
-                    document.getElementById("storageModeBanner").innerHTML = `<strong>Almacenamiento activo:</strong> Base de datos en la nube (Firestore) vinculada a <strong>${escaparHtml(user.email)}</strong>.`;
-                    await cargarProyectosDesdeFirestore();
-                    restaurarEstadoNavegacionTrasRecarga();
-                } else {
-                    usuarioDocente = null;
-                    document.getElementById("authUserLabel").innerHTML = `<strong>Acceso docente:</strong> Inicia sesión para sincronizar en la nube`;
-                    document.getElementById("btnCerrarSesionCloud").classList.add("hidden");
-                    document.getElementById("storageModeBanner").innerHTML = `<strong>Almacenamiento activo:</strong> Guardado en este navegador (inicia sesión en tu cuenta docente para sincronizar entre equipos).`;
-                    cargarProyectosDesdeNavegador();
-                    restaurarEstadoNavegacionTrasRecarga();
+            const rawVieja = localStorage.getItem(claveVieja);
+            if (!rawVieja) return;
+            const arrVieja = JSON.parse(rawVieja);
+            if (!Array.isArray(arrVieja)) return;
+            arrVieja.forEach(p => {
+                if (p && p.id && p.codigo && !lista.some(x => x.id === p.id)) {
+                    lista.push(p);
+                    huboMigracion = true;
                 }
             });
-        } catch (err) {
-            console.error("Error inicializando Firebase:", err);
-        }
+        } catch (e) {}
+    });
+
+    if (huboMigracion) {
+        escribirProyectosLocalesSeguro(lista);
     }
+    return lista;
 }
 
-function alternarPanelCuenta() {
-    document.getElementById("panelCuentaDocente").classList.toggle("hidden");
-}
-
-async function iniciarSesionDocente() {
-    const fb = document.getElementById("authFeedback");
-    if (!authService) {
-        fb.innerHTML = `<span style="color:#92400e;">⚠️ Aún no se ha configurado <code>FIREBASE_CONFIG</code> en el código. Sigue las instrucciones adjuntas para conectar Firebase.</span>`;
-        return;
-    }
-    const email = document.getElementById("authEmail").value.trim();
-    const pass = document.getElementById("authPassword").value;
+function escribirProyectosLocalesSeguro(lista) {
     try {
-        fb.innerHTML = "Verificando credenciales...";
-        await authService.signInWithEmailAndPassword(email, pass);
-        fb.innerHTML = `<span style="color:#065f46;">✅ Sesión iniciada correctamente.</span>`;
+        localStorage.setItem(STORAGE_KEY_UNIFICADA, JSON.stringify(lista));
+        // Verificación real de lectura posterior para garantizar persistencia
+        const verificacion = localStorage.getItem(STORAGE_KEY_UNIFICADA);
+        if (!verificacion) return false;
+        const parsed = JSON.parse(verificacion);
+        return Array.isArray(parsed);
     } catch (e) {
-        fb.innerHTML = `<span style="color:#991b1b;">❌ No se pudo iniciar sesión: ${escaparHtml(e.message)}</span>`;
-    }
-}
-
-async function registrarDocente() {
-    const fb = document.getElementById("authFeedback");
-    if (!authService) {
-        fb.innerHTML = `<span style="color:#92400e;">⚠️ Configura primero <code>FIREBASE_CONFIG</code> para habilitar cuentas docentes en la nube.</span>`;
-        return;
-    }
-    const email = document.getElementById("authEmail").value.trim();
-    const pass = document.getElementById("authPassword").value;
-    try {
-        fb.innerHTML = "Creando cuenta docente...";
-        await authService.createUserWithEmailAndPassword(email, pass);
-        fb.innerHTML = `<span style="color:#065f46;">✅ Cuenta docente creada y conectada.</span>`;
-    } catch (e) {
-        fb.innerHTML = `<span style="color:#991b1b;">❌ Error al crear cuenta: ${escaparHtml(e.message)}</span>`;
-    }
-}
-
-async function cerrarSesionDocente() {
-    if (authService) {
-        await authService.signOut();
-        proyectoActivo = null;
-        irAInicio();
-    }
-}
-
-function cargarProyectosDesdeNavegador() {
-    try {
-        const raw = localStorage.getItem(LOCAL_DB_KEY);
-        proyectosDocente = raw ? JSON.parse(raw) : [];
-        if (!Array.isArray(proyectosDocente)) proyectosDocente = [];
-    } catch (e) {
-        proyectosDocente = [];
-    }
-}
-
-function guardarProyectosEnNavegador() {
-    try {
-        localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(proyectosDocente));
-        return true;
-    } catch (e) {
+        console.error("Error escribiendo en localStorage:", e);
         return false;
     }
 }
 
-async function cargarProyectosDesdeFirestore() {
-    if (!dbService || !usuarioDocente) return;
-    try {
-        const snap = await dbService.collection("docentes").doc(usuarioDocente.uid).collection("proyectos").get();
-        proyectosDocente = snap.docs.map(d => d.data());
-        guardarProyectosEnNavegador();
-    } catch (e) {
-        console.error("Error cargando proyectos desde Firestore:", e);
-        cargarProyectosDesdeNavegador();
+async function sincronizarListaProyectos() {
+    const locales = leerProyectosLocalesSeguro();
+
+    if (firebaseHabilitado && dbService && usuarioDocente) {
+        try {
+            const snap = await dbService
+                .collection("docentes")
+                .doc(usuarioDocente.uid)
+                .collection("proyectos")
+                .get();
+            const remotos = snap.docs.map(doc => doc.data());
+            proyectosCache = remotos;
+            actualizarBotonImportarLocales(locales, remotos);
+            return proyectosCache;
+        } catch (err) {
+            console.error("Error leyendo Firestore:", err);
+            proyectosCache = locales;
+            return proyectosCache;
+        }
+    } else {
+        proyectosCache = locales;
+        return proyectosCache;
     }
+}
+
+function actualizarBotonImportarLocales(locales, remotos) {
+    const btn = document.getElementById("btnImportarLocalACloud");
+    if (!btn) return;
+    if (!firebaseHabilitado || !usuarioDocente) {
+        btn.classList.add("hidden");
+        return;
+    }
+    const pendientesImportar = locales.filter(loc => !remotos.some(rem => rem.id === loc.id));
+    if (pendientesImportar.length > 0) {
+        btn.textContent = `Importar ${pendientesImportar.length} proyecto(s) local(es) a mi cuenta`;
+        btn.classList.remove("hidden");
+    } else {
+        btn.classList.add("hidden");
+    }
+}
+
+async function importarProyectosLocalesACuenta() {
+    if (!firebaseHabilitado || !dbService || !usuarioDocente) return;
+    const locales = leerProyectosLocalesSeguro();
+    const snap = await dbService.collection("docentes").doc(usuarioDocente.uid).collection("proyectos").get();
+    const remotos = snap.docs.map(d => d.data());
+
+    const porImportar = locales.filter(loc => !remotos.some(rem => rem.id === loc.id));
+    if (porImportar.length === 0) {
+        alert("Todos los proyectos locales ya están sincronizados en tu cuenta.");
+        return;
+    }
+
+    let importadosOk = 0;
+    for (const p of porImportar) {
+        // Evitar colisión de código dentro de la cuenta docente
+        let codigoFinal = normalizarCodigo(p.codigo);
+        if (remotos.some(r => normalizarCodigo(r.codigo) === codigoFinal)) {
+            codigoFinal = generarCodigoProyectoUnico([...remotos, ...porImportar]);
+        }
+        const copia = {
+            ...p,
+            codigo: codigoFinal,
+            docenteUid: usuarioDocente.uid,
+            actualizadoEn: new Date().toISOString()
+        };
+        await dbService
+            .collection("docentes")
+            .doc(usuarioDocente.uid)
+            .collection("proyectos")
+            .doc(copia.id)
+            .set(copia);
+        remotos.push(copia);
+        importadosOk++;
+    }
+
+    await sincronizarListaProyectos();
+    renderizarListaProyectosGuardados();
+    alert(`Se importaron ${importadosOk} proyecto(s) a tu cuenta docente sin sobrescribir los existentes.`);
+}
+
+// ============================================================================
+// 2. INICIALIZACIÓN Y GESTIÓN DE CUENTA DOCENTE (FIREBASE)
+// ============================================================================
+window.addEventListener("DOMContentLoaded", async () => {
+    const tieneConfigFirebase = Boolean(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId && typeof firebase !== "undefined");
+
+    if (tieneConfigFirebase) {
+        try {
+            firebase.initializeApp(FIREBASE_CONFIG);
+            authService = firebase.auth();
+            dbService = firebase.firestore();
+            firebaseHabilitado = true;
+
+            document.getElementById("btnAbrirCuentaCloud").classList.remove("hidden");
+            document.getElementById("headerAccountSummary").innerHTML = "<strong>Cuenta docente:</strong> Conectada a la nube. Inicia sesión para sincronizar.";
+            document.getElementById("storageBannerText").innerHTML = "<strong>Almacenamiento:</strong> Inicia sesión en tu cuenta docente para guardar y recuperar proyectos desde cualquier equipo.";
+
+            authService.onAuthStateChanged(async (user) => {
+                if (user) {
+                    usuarioDocente = { uid: user.uid, email: user.email };
+                    document.getElementById("headerAccountSummary").innerHTML = `<strong>Docente:</strong> ${escaparHtml(user.email)}`;
+                    document.getElementById("storageBannerText").innerHTML = `<strong>Cuenta conectada:</strong> ${escaparHtml(user.email)} (sincronizado entre dispositivos).`;
+                    document.getElementById("btnAbrirCuentaCloud").textContent = "Mi cuenta";
+                    document.getElementById("cloudLoginFields").classList.add("hidden");
+                    document.getElementById("btnCloudLogin").classList.add("hidden");
+                    document.getElementById("btnCloudRegister").classList.add("hidden");
+                    document.getElementById("btnCloudLogout").classList.remove("hidden");
+                } else {
+                    usuarioDocente = null;
+                    document.getElementById("headerAccountSummary").innerHTML = "<strong>Cuenta docente:</strong> Sesión no iniciada (modo local activo).";
+                    document.getElementById("storageBannerText").innerHTML = "Guardado en este navegador. Abre <strong>Cuenta docente</strong> para sincronizar entre dispositivos.";
+                    document.getElementById("btnAbrirCuentaCloud").textContent = "Iniciar sesión docente";
+                    document.getElementById("cloudLoginFields").classList.remove("hidden");
+                    document.getElementById("btnCloudLogin").classList.remove("hidden");
+                    document.getElementById("btnCloudRegister").classList.remove("hidden");
+                    document.getElementById("btnCloudLogout").classList.add("hidden");
+                }
+                await sincronizarListaProyectos();
+                restaurarNavegacionTrasRecarga();
+            });
+            return;
+        } catch (e) {
+            console.error("Error inicializando Firebase:", e);
+            firebaseHabilitado = false;
+        }
+    }
+
+    // Modo local cuando Firebase aún no está configurado (mensaje limpio sin botones técnicos)
+    const msgLocal = "Puedes guardar proyectos en este navegador. El acceso desde otros dispositivos todavía no está habilitado.";
+    document.getElementById("headerAccountSummary").textContent = msgLocal;
+    document.getElementById("storageBannerText").textContent = msgLocal;
+    await sincronizarListaProyectos();
+    restaurarNavegacionTrasRecarga();
+});
+
+function alternarPanelCuentaCloud() {
+    if (!firebaseHabilitado) return;
+    document.getElementById("panelCuentaCloud").classList.toggle("hidden");
+}
+
+async function iniciarSesionDocente() {
+    if (!firebaseHabilitado || !authService) return;
+    const fb = document.getElementById("cloudAuthMensaje");
+    const email = document.getElementById("cloudEmailInput").value.trim();
+    const pass = document.getElementById("cloudPassInput").value;
+    try {
+        fb.textContent = "Iniciando sesión...";
+        await authService.signInWithEmailAndPassword(email, pass);
+        fb.innerHTML = `<span style="color:#065f46;">Sesión iniciada correctamente.</span>`;
+        document.getElementById("panelCuentaCloud").classList.add("hidden");
+    } catch (err) {
+        fb.innerHTML = `<span style="color:#991b1b;">No se pudo iniciar sesión: ${escaparHtml(err.message)}</span>`;
+    }
+}
+
+async function registrarDocente() {
+    if (!firebaseHabilitado || !authService) return;
+    const fb = document.getElementById("cloudAuthMensaje");
+    const email = document.getElementById("cloudEmailInput").value.trim();
+    const pass = document.getElementById("cloudPassInput").value;
+    try {
+        fb.textContent = "Creando cuenta docente...";
+        await authService.createUserWithEmailAndPassword(email, pass);
+        fb.innerHTML = `<span style="color:#065f46;">Cuenta creada correctamente.</span>`;
+        document.getElementById("panelCuentaCloud").classList.add("hidden");
+    } catch (err) {
+        fb.innerHTML = `<span style="color:#991b1b;">No se pudo crear la cuenta: ${escaparHtml(err.message)}</span>`;
+    }
+}
+
+async function cerrarSesionDocente() {
+    if (!firebaseHabilitado || !authService) return;
+    await authService.signOut();
+    proyectoActivo = null;
+    irAInicio();
 }
 
 function guardarEstadoNavegacion() {
     try {
-        const estadoNav = {
+        sessionStorage.setItem(SESSION_NAV_KEY, JSON.stringify({
             proyectoId: proyectoActivo ? proyectoActivo.id : null,
             grupoIdx: grupoActivoIdx,
             pestana: pestanaActiva
-        };
-        sessionStorage.setItem(LOCAL_ACTIVE_SESSION_KEY, JSON.stringify(estadoNav));
+        }));
     } catch (e) {}
 }
 
-function restaurarEstadoNavegacionTrasRecarga() {
+function restaurarNavegacionTrasRecarga() {
     try {
-        const raw = sessionStorage.getItem(LOCAL_ACTIVE_SESSION_KEY);
+        const raw = sessionStorage.getItem(SESSION_NAV_KEY);
         if (!raw) {
             irAInicio();
             return;
         }
         const nav = JSON.parse(raw);
         if (nav && nav.proyectoId) {
-            const encontrado = proyectosDocente.find(p => p.id === nav.proyectoId);
+            const encontrado = proyectosCache.find(p => p.id === nav.proyectoId);
             if (encontrado) {
                 abrirProyectoEnEspacioTrabajo(encontrado, nav.grupoIdx || 0, nav.pestana || "guias");
                 return;
@@ -667,9 +782,9 @@ function restaurarEstadoNavegacionTrasRecarga() {
 }
 
 // ============================================================================
-// 2. NAVEGACIÓN ENTRE PANTALLAS (UNA VISTA PRINCIPAL A LA VEZ)
+// 3. NAVEGACIÓN, RECORRIDO DE 3 PASOS Y GENERACIÓN CON PERSISTENCIA VERIFICADA
 // ============================================================================
-function ocultarTodasLasVistas() {
+function ocultarVistas() {
     document.getElementById("vistaInicio").classList.add("hidden");
     document.getElementById("vistaContinuar").classList.add("hidden");
     document.getElementById("vistaWizard").classList.add("hidden");
@@ -677,38 +792,35 @@ function ocultarTodasLasVistas() {
 }
 
 function irAInicio() {
-    ocultarTodasLasVistas();
+    ocultarVistas();
     document.getElementById("vistaInicio").classList.remove("hidden");
     proyectoActivo = null;
     guardarEstadoNavegacion();
 }
 
-function abrirVistaContinuar() {
-    ocultarTodasLasVistas();
+async function abrirVistaContinuar() {
+    ocultarVistas();
     document.getElementById("vistaContinuar").classList.remove("hidden");
+    await sincronizarListaProyectos();
     renderizarListaProyectosGuardados();
 }
 
-function generarCodigoProyectoUnico() {
+function generarCodigoProyectoUnico(listaBase = proyectosCache) {
     let maxNum = 0;
-    proyectosDocente.forEach(p => {
-        const match = /^K(\d+)$/i.exec(String(p.codigo || ""));
+    listaBase.forEach(p => {
+        const match = /^K(\d+)$/i.exec(normalizarCodigo(p.codigo));
         if (match) {
             const n = parseInt(match[1], 10);
             if (n > maxNum) maxNum = n;
         }
     });
-    const siguiente = maxNum + 1;
-    return "K" + String(siguiente).padStart(3, "0");
+    return "K" + String(maxNum + 1).padStart(3, "0");
 }
 
-function generarIdInternoUnico() {
+function generarIdUnico() {
     return "pry_" + Date.now() + "_" + Math.random().toString(36).substring(2, 8);
 }
 
-// ============================================================================
-// 3. RECORRIDO GUIADO EN 3 PASOS (CREAR PROYECTO NUEVO O REUTILIZAR GRUPOS)
-// ============================================================================
 function iniciarNuevoProyecto(gruposPreCargados = null, datosBase = null) {
     draftWizard = {
         docente: datosBase?.docente || "",
@@ -726,9 +838,10 @@ function iniciarNuevoProyecto(gruposPreCargados = null, datosBase = null) {
     document.querySelectorAll('input[name="wizMateria"]').forEach(cb => {
         cb.checked = draftWizard.materias.includes(cb.value);
     });
+    document.getElementById("wizardErrorGuardado").classList.add("hidden");
 
     actualizarSugerenciasTitulosWizard();
-    ocultarTodasLasVistas();
+    ocultarVistas();
     document.getElementById("vistaWizard").classList.remove("hidden");
     irAPasoWizard(1);
 }
@@ -757,7 +870,7 @@ function irAPasoWizard(paso) {
     if (paso === 2) {
         const materias = Array.from(document.querySelectorAll('input[name="wizMateria"]:checked')).map(el => el.value);
         if (materias.length === 0) {
-            alert("Selecciona al menos una asignatura antes de continuar al Paso 2.");
+            alert("Selecciona al menos una asignatura antes de continuar.");
             return;
         }
         draftWizard.docente = document.getElementById("wizDocente").value.trim() || "Docente del área";
@@ -800,7 +913,7 @@ function renderizarFormularioGruposWizard() {
             tema: ENFOQUES_REGIONALES[i].tema,
             productoFinal: ENFOQUES_REGIONALES[i].producto,
             integrantes: "",
-            roles: "Lector/a de Referencia, Analista de Datos, Contrastador/a, Sintetizador/a",
+            roles: "Lector/a, Analista, Contrastador/a, Sintetizador/a",
             apoyoTipo: "ninguno",
             apoyoDetalle: ""
         });
@@ -830,8 +943,8 @@ function renderizarFormularioGruposWizard() {
                     </select>
                 </div>
                 <div class="form-group" style="margin:0;">
-                    <label class="field-label">Observación de apoyo (sin etiquetas diagnósticas):</label>
-                    <input type="text" id="wizGrpApoyoDet_${idx}" value="${escaparHtml(g.apoyoDetalle)}" placeholder="Ej. Est. A1 usa tabla posicional y explicación oral">
+                    <label class="field-label">Observación de apoyo:</label>
+                    <input type="text" id="wizGrpApoyoDet_${idx}" value="${escaparHtml(g.apoyoDetalle)}" placeholder="Ej. Est. A1 usa tabla posicional">
                 </div>
             </div>
         </div>
@@ -850,7 +963,7 @@ function capturarDatosGruposWizard() {
 
 function renderizarResumenWizard() {
     const cont = document.getElementById("resumenWizardContainer");
-    const filasGrupos = draftWizard.gruposConfig.map(g => `
+    const filas = draftWizard.gruposConfig.map(g => `
         <tr>
             <td><strong>${escaparHtml(g.letra)}</strong><br>${escaparHtml(g.enfoque)}</td>
             <td>${escaparHtml(g.integrantes || "Por asignar en aula")}</td>
@@ -866,165 +979,200 @@ function renderizarResumenWizard() {
             <strong>Grado:</strong> ${escaparHtml(draftWizard.grado)} Año EGB &nbsp;|&nbsp;
             <strong>Duración total del proyecto:</strong> ${escaparHtml(draftWizard.duracion)}<br>
             <strong>Asignaturas:</strong> ${escaparHtml(draftWizard.materias.join(", "))}<br>
-            <strong>Organización de Investigación:</strong> Esta fase se organiza en cuatro sesiones de hasta 50 minutos.
+            <strong>Fase de Investigación:</strong> Organizada en cuatro sesiones de hasta 50 minutos.
         </div>
         <table class="data-table">
             <thead><tr><th>Equipo y Región</th><th>Integrantes</th><th>Roles</th><th>Apoyos</th></tr></thead>
-            <tbody>${filasGrupos}</tbody>
+            <tbody>${filas}</tbody>
         </table>
     `;
 }
 
 async function finalizarYGenerarProyecto() {
-    const ahora = new Date().toISOString();
-    const codigoNuevo = generarCodigoProyectoUnico();
-    const idInterno = generarIdInternoUnico();
+    const btn = document.getElementById("btnGenerarFase1");
+    const errBox = document.getElementById("wizardErrorGuardado");
+    btn.disabled = true;
+    btn.textContent = "Guardando proyecto...";
+    errBox.classList.add("hidden");
 
-    // Generar las guías base de los grupos seleccionados y guardarlas dentro del proyecto
-    const bancoGuias = obtenerDatosGrupos(draftWizard.grado);
-    const gruposProyecto = draftWizard.gruposConfig.map((cfg, idx) => {
-        const base = bancoGuias[idx];
-        const guiasGuardadas = {};
-        draftWizard.materias.forEach(mat => {
-            const gMat = base.guiasPorMateria[mat];
-            if (gMat) {
-                guiasGuardadas[mat] = {
-                    objetivo: gMat.objetivo,
-                    preguntaCentral: gMat.preguntaCentral,
-                    materiales: gMat.materiales,
-                    rolesEquipo: gMat.rolesEquipo,
-                    htmlCuerpo: gMat.contenidoCompleto("")
-                };
-            }
+    try {
+        await sincronizarListaProyectos();
+        const ahora = new Date().toISOString();
+        const codigoUnico = generarCodigoProyectoUnico(proyectosCache);
+        const idUnico = generarIdUnico();
+        const bancoGuias = obtenerDatosGrupos(draftWizard.grado);
+
+        const gruposProyecto = draftWizard.gruposConfig.map((cfg, idx) => {
+            const base = bancoGuias[idx];
+            const guiasGuardadas = {};
+            draftWizard.materias.forEach(mat => {
+                const gMat = base.guiasPorMateria[mat];
+                if (gMat) {
+                    guiasGuardadas[mat] = {
+                        objetivo: gMat.objetivo,
+                        preguntaCentral: gMat.preguntaCentral,
+                        materiales: gMat.materiales,
+                        rolesEquipo: gMat.rolesEquipo,
+                        htmlCuerpo: gMat.contenidoCompleto()
+                    };
+                }
+            });
+
+            const sesionesChecklist = construirEstructura4Sesiones(draftWizard.materias, cfg);
+            const seguimiento = {};
+            sesionesChecklist.forEach(s => {
+                const indMap = {};
+                s.indicadores.forEach((_, k) => { indMap[k] = "No observado"; });
+                seguimiento[s.numero] = { indicadores: indMap, observacion: "", pendiente: "" };
+            });
+
+            return {
+                letra: cfg.letra,
+                enfoque: cfg.enfoque,
+                tema: cfg.tema,
+                productoFinal: cfg.productoFinal,
+                integrantes: cfg.integrantes,
+                roles: cfg.roles,
+                apoyoTipo: cfg.apoyoTipo,
+                apoyoDetalle: cfg.apoyoDetalle,
+                guias: guiasGuardadas,
+                seguimiento: seguimiento,
+                evaluacion: {
+                    niveles: { c1: "pendiente", c2: "pendiente", c3: "pendiente", c4: "pendiente", c5: "pendiente", c6: "pendiente" },
+                    evidenciaGrupal: "",
+                    participacionIndividual: "",
+                    fortalezas: "",
+                    observaciones: ""
+                }
+            };
         });
 
-        // Inicializar checklist de 4 sesiones de 50 minutos en estado "No observado"
-        const sesionesChecklist = construirEstructura4Sesiones(draftWizard.materias, cfg);
-        const seguimiento = {};
-        sesionesChecklist.forEach(s => {
-            const indMap = {};
-            s.indicadores.forEach((_, k) => { indMap[k] = "No observado"; });
-            seguimiento[s.numero] = { indicadores: indMap, observacion: "", pendiente: "" };
-        });
-
-        return {
-            letra: cfg.letra,
-            enfoque: cfg.enfoque,
-            tema: cfg.tema,
-            productoFinal: cfg.productoFinal,
-            integrantes: cfg.integrantes,
-            roles: cfg.roles,
-            apoyoTipo: cfg.apoyoTipo,
-            apoyoDetalle: cfg.apoyoDetalle,
-            guias: guiasGuardadas,
-            seguimiento: seguimiento,
-            evaluacion: {
-                niveles: { c1: "pendiente", c2: "pendiente", c3: "pendiente", c4: "pendiente", c5: "pendiente", c6: "pendiente" },
-                evidenciaGrupal: "",
-                participacionIndividual: "",
-                fortalezas: "",
-                observaciones: ""
+        const nuevoProyecto = {
+            id: idUnico,
+            codigo: codigoUnico,
+            docenteUid: usuarioDocente ? usuarioDocente.uid : "local",
+            docenteNombre: draftWizard.docente,
+            nombre: draftWizard.nombre,
+            grado: draftWizard.grado,
+            materias: [...draftWizard.materias],
+            duracionTotal: draftWizard.duracion,
+            faseActual: "Investigación",
+            creadoEn: ahora,
+            actualizadoEn: ahora,
+            grupos: gruposProyecto,
+            fasesPosteriores: {
+                desarrollo: { productoPlan: "", avances: "" },
+                socializacion: { modalidad: "", fechaPresentacion: "", reflexionFinal: "" }
             }
         };
-    });
 
-    const nuevoProyecto = {
-        id: idInterno,
-        codigo: codigoNuevo,
-        docenteUid: usuarioDocente ? usuarioDocente.uid : "local",
-        docenteNombre: draftWizard.docente,
-        nombre: draftWizard.nombre,
-        grado: draftWizard.grado,
-        materias: [...draftWizard.materias],
-        duracionTotal: draftWizard.duracion,
-        faseActual: "Investigación",
-        creadoEn: ahora,
-        actualizadoEn: ahora,
-        grupos: gruposProyecto,
-        fasesPosteriores: {
-            desarrollo: { productoPlan: "", avances: "", fechaInicio: null },
-            socializacion: { modalidad: "", fechaPresentacion: "", reflexionFinal: "" }
+        const guardadoOk = await guardarProyectoEnAlmacenamiento(nuevoProyecto);
+        if (!guardadoOk) {
+            throw new Error("No se pudo confirmar la escritura del proyecto en el almacenamiento.");
         }
-    };
 
-    proyectosDocente.unshift(nuevoProyecto);
-    await persistirProyecto(nuevoProyecto);
-    abrirProyectoEnEspacioTrabajo(nuevoProyecto, 0, "guias");
+        abrirProyectoEnEspacioTrabajo(nuevoProyecto, 0, "guias");
+    } catch (error) {
+        errBox.className = "banner-info";
+        errBox.style.borderLeftColor = "#dc2626";
+        errBox.innerHTML = `<strong>No se pudo guardar el proyecto:</strong> ${escaparHtml(error.message)}. Tus datos siguen en pantalla. <button type="button" class="btn btn-primary" style="margin-left:8px;" onclick="finalizarYGenerarProyecto()">Reintentar guardado</button>`;
+        errBox.classList.remove("hidden");
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "Generar fase 1";
+    }
 }
 
 // ============================================================================
-// 4. PERSISTENCIA REAL (FIRESTORE / NAVEGADOR), RECUPERACIÓN Y REUTILIZACIÓN
+// 4. GUARDADO VERIFICADO, LISTADO Y BÚSQUEDA NORMALIZADA POR CÓDIGO
 // ============================================================================
-function actualizarIndicadorGuardado(estado, texto) {
+function mostrarEstadoGuardado(tipo, mensajeHtml) {
     const el = document.getElementById("activoSaveStatus");
     if (!el) return;
-    el.className = "save-status " + estado;
-    el.textContent = texto;
+    el.className = "save-status " + tipo;
+    el.innerHTML = mensajeHtml;
 }
 
-async function persistirProyecto(proyecto) {
-    if (!proyecto) return;
+async function guardarProyectoEnAlmacenamiento(proyecto) {
+    if (!proyecto) return false;
     proyecto.actualizadoEn = new Date().toISOString();
-    actualizarIndicadorGuardado("saving", "Guardando…");
+    mostrarEstadoGuardado("saving", "Guardando…");
 
-    const idx = proyectosDocente.findIndex(p => p.id === proyecto.id);
-    if (idx >= 0) proyectosDocente[idx] = proyecto;
-    else proyectosDocente.unshift(proyecto);
+    // 1. Actualizar caché en memoria y almacenamiento local verificado
+    const listaLocal = leerProyectosLocalesSeguro();
+    const idxLoc = listaLocal.findIndex(p => p.id === proyecto.id);
+    if (idxLoc >= 0) listaLocal[idxLoc] = proyecto;
+    else listaLocal.unshift(proyecto);
 
-    const okLocal = guardarProyectosEnNavegador();
+    const okLocal = escribirProyectosLocalesSeguro(listaLocal);
 
-    if (dbService && usuarioDocente) {
+    // 2. Si hay cuenta Firebase iniciada, guardar en Firestore y verificar
+    if (firebaseHabilitado && dbService && usuarioDocente) {
         try {
+            proyecto.docenteUid = usuarioDocente.uid;
             await dbService
                 .collection("docentes")
                 .doc(usuarioDocente.uid)
                 .collection("proyectos")
                 .doc(proyecto.id)
                 .set(proyecto);
-            actualizarIndicadorGuardado("saved", "Cambios guardados");
+
+            await sincronizarListaProyectos();
+            mostrarEstadoGuardado("saved", "Proyecto guardado");
             return true;
         } catch (err) {
             console.error("Error guardando en Firestore:", err);
-            actualizarIndicadorGuardado("error", "No se pudo guardar en la nube (guardado solo en este navegador)");
-            return false;
-        }
-    } else {
-        if (okLocal) {
-            actualizarIndicadorGuardado("saved", "Cambios guardados");
-            return true;
-        } else {
-            actualizarIndicadorGuardado("error", "No se pudo guardar");
+            mostrarEstadoGuardado("error", `No se pudo guardar en la nube <button type="button" class="btn btn-outline" style="padding:2px 8px; font-size:0.8rem;" onclick="guardarProyectoActualManual()">Reintentar</button>`);
             return false;
         }
     }
+
+    if (okLocal) {
+        proyectosCache = listaLocal;
+        mostrarEstadoGuardado("saved", "Proyecto guardado");
+        return true;
+    } else {
+        mostrarEstadoGuardado("error", `No se pudo guardar <button type="button" class="btn btn-outline" style="padding:2px 8px; font-size:0.8rem;" onclick="guardarProyectoActualManual()">Reintentar</button>`);
+        return false;
+    }
 }
 
-function programarGuardadoAutomatico() {
-    actualizarIndicadorGuardado("saving", "Guardando…");
-    if (timerGuardadoAuto) clearTimeout(timerGuardadoAuto);
-    timerGuardadoAuto = setTimeout(() => {
-        if (proyectoActivo) persistirProyecto(proyectoActivo);
-    }, 600);
+function programarAutoguardado() {
+    mostrarEstadoGuardado("saving", "Guardando…");
+    if (timerAutoguardado) clearTimeout(timerAutoguardado);
+    timerAutoguardado = setTimeout(() => {
+        if (proyectoActivo) guardarProyectoEnAlmacenamiento(proyectoActivo);
+    }, 500);
 }
 
 async function guardarProyectoActualManual() {
     if (!proyectoActivo) return;
-    await persistirProyecto(proyectoActivo);
+    await guardarProyectoEnAlmacenamiento(proyectoActivo);
 }
 
 function renderizarListaProyectosGuardados() {
     const cont = document.getElementById("listaProyectosContainer");
-    const filtro = (document.getElementById("buscarCodigoInput")?.value || "").trim().toLowerCase();
+    const rawBusqueda = document.getElementById("buscarCodigoInput")?.value || "";
+    const busqTexto = rawBusqueda.trim().toLowerCase();
+    const busqCodigoNorm = normalizarCodigo(rawBusqueda);
 
-    const filtrados = proyectosDocente.filter(p => {
-        if (!filtro) return true;
-        return String(p.codigo || "").toLowerCase().includes(filtro) ||
-               String(p.nombre || "").toLowerCase().includes(filtro) ||
-               String(p.grado || "").toLowerCase().includes(filtro);
+    if (proyectosCache.length === 0) {
+        cont.innerHTML = `<div class="banner-info"><strong>No tienes proyectos guardados.</strong> Haz clic en <em>Crear un proyecto nuevo</em> o importa una copia de respaldo (.json).</div>`;
+        return;
+    }
+
+    const filtrados = proyectosCache.filter(p => {
+        if (!busqTexto) return true;
+        const codNorm = normalizarCodigo(p.codigo);
+        const nomNorm = String(p.nombre || "").toLowerCase();
+        const gradoNorm = String(p.grado || "").toLowerCase();
+        return (busqCodigoNorm && codNorm.includes(busqCodigoNorm)) ||
+               nomNorm.includes(busqTexto) ||
+               gradoNorm.includes(busqTexto);
     });
 
     if (filtrados.length === 0) {
-        cont.innerHTML = `<div class="banner-info">No se encontraron proyectos guardados con ese criterio. Puedes crear un proyecto nuevo o importar una copia de respaldo (.json).</div>`;
+        cont.innerHTML = `<div class="banner-info"><strong>No hay coincidencias con tu búsqueda</strong> ("${escaparHtml(rawBusqueda.trim())}"). Verifica el código (por ejemplo: <code>K001</code>) o limpia el filtro para ver tus ${proyectosCache.length} proyecto(s) guardado(s).</div>`;
         return;
     }
 
@@ -1052,13 +1200,14 @@ function renderizarListaProyectosGuardados() {
     }).join("");
 }
 
-function abrirProyectoPorId(id) {
-    const p = proyectosDocente.find(item => item.id === id);
-    if (!p) {
-        alert("No se encontró el proyecto seleccionado.");
+async function abrirProyectoPorId(id) {
+    await sincronizarListaProyectos();
+    const encontrado = proyectosCache.find(item => item.id === id);
+    if (!encontrado) {
+        alert("No se pudo recuperar el proyecto seleccionado.");
         return;
     }
-    abrirProyectoEnEspacioTrabajo(p, 0, "guias");
+    abrirProyectoEnEspacioTrabajo(encontrado, 0, "guias");
 }
 
 function crearOtroProyectoConMismosGrupos() {
@@ -1067,10 +1216,8 @@ function crearOtroProyectoConMismosGrupos() {
 }
 
 function reutilizarGruposDeProyecto(id) {
-    const origen = proyectosDocente.find(item => item.id === id);
+    const origen = proyectosCache.find(item => item.id === id);
     if (!origen) return;
-
-    // Copia únicamente la organización de grupos (integrantes, roles, apoyos) SIN notas ni checklists
     const gruposLimpios = origen.grupos.map(g => ({
         letra: g.letra,
         enfoque: g.enfoque,
@@ -1081,7 +1228,6 @@ function reutilizarGruposDeProyecto(id) {
         apoyoTipo: g.apoyoTipo || "ninguno",
         apoyoDetalle: g.apoyoDetalle || ""
     }));
-
     iniciarNuevoProyecto(gruposLimpios, {
         docente: origen.docenteNombre,
         grado: origen.grado,
@@ -1091,7 +1237,7 @@ function reutilizarGruposDeProyecto(id) {
 }
 
 function exportarRespaldoJson() {
-    const blob = new Blob([JSON.stringify(proyectosDocente, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(proyectosCache, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -1111,17 +1257,13 @@ function importarRespaldoJson(event) {
             let agregados = 0;
             for (const p of importados) {
                 if (p && p.id && p.codigo && Array.isArray(p.grupos)) {
-                    const existenteIdx = proyectosDocente.findIndex(x => x.id === p.id);
-                    if (existenteIdx >= 0) proyectosDocente[existenteIdx] = p;
-                    else {
-                        proyectosDocente.push(p);
-                        agregados++;
-                    }
-                    await persistirProyecto(p);
+                    await guardarProyectoEnAlmacenamiento(p);
+                    agregados++;
                 }
             }
+            await sincronizarListaProyectos();
             renderizarListaProyectosGuardados();
-            alert(`Copia de respaldo importada correctamente (${agregados} proyecto(s) nuevo(s) añadido(s)).`);
+            alert(`Copia de respaldo importada correctamente (${agregados} proyecto(s) procesado(s)).`);
         } catch (err) {
             alert("No se pudo importar el archivo: " + err.message);
         }
@@ -1130,7 +1272,7 @@ function importarRespaldoJson(event) {
 }
 
 // ============================================================================
-// 5. ESPACIO DE TRABAJO DEL PROYECTO ACTIVO (4 SESIONES × 50 MIN Y PESTAÑAS)
+// 5. ESPACIO DE TRABAJO DEL PROYECTO ACTIVO (4 SESIONES × 50 MIN Y CORREO LIMPIO)
 // ============================================================================
 function construirEstructura4Sesiones(materias, grupoObj) {
     const tieneMate = materias.includes("Matemática");
@@ -1138,9 +1280,9 @@ function construirEstructura4Sesiones(materias, grupoObj) {
     return [
         {
             numero: 1,
-            titulo: "Sesión 1: Organización del equipo y comprensión inicial (50 min)",
+            titulo: "Sesión 1: Organización del equipo y comprensión inicial (hasta 50 min)",
             proposito: `Conformar roles, comprender el propósito sobre ${grupoObj.enfoque} y registrar ideas previas.`,
-            actividades: `Bloque 1 (Roles del equipo) y Bloque 2 (Ítems 1 y 2: Conocimientos previos) en ${materias.join(", ")}.`,
+            actividades: `Bloque 1 (Roles del equipo) y Bloque 2 (Conocimientos previos) en ${materias.join(", ")}.`,
             indicadores: [
                 "Distribuyeron y registraron los roles acordados en el Bloque 1.",
                 "Comprendieron el propósito y la pregunta central de investigación.",
@@ -1150,9 +1292,9 @@ function construirEstructura4Sesiones(materias, grupoObj) {
         },
         {
             numero: 2,
-            titulo: "Sesión 2: Investigación y registro de información (50 min)",
+            titulo: "Sesión 2: Investigación y registro de información (hasta 50 min)",
             proposito: "Leer o analizar los datos de referencia, aclarar el vocabulario y registrar hallazgos comparativos.",
-            actividades: `Bloque 3 (Texto/datos base), Bloque 4 (Glosario), Bloque 5 (Ítems 3 al 8) y Bloque 6A (Tabla comparativa).`,
+            actividades: `Bloque 3 (Texto/datos base), Bloque 4 (Glosario), Bloque 5 (Comprensión) y Bloque 6A (Tabla comparativa).`,
             indicadores: [
                 "Identificaron los conceptos centrales y aclararon los términos del glosario.",
                 "Localizaron información verificable para responder los ítems de comprensión.",
@@ -1162,7 +1304,7 @@ function construirEstructura4Sesiones(materias, grupoObj) {
         },
         {
             numero: 3,
-            titulo: "Sesión 3: Análisis y aplicación (50 min)",
+            titulo: "Sesión 3: Análisis y aplicación (hasta 50 min)",
             proposito: "Resolver las tareas aplicadas de cada asignatura, explicar procedimientos y justificar respuestas con evidencias.",
             actividades: `Bloque 6B (Argumentación con evidencias) y Bloque 6C (Aplicación disciplinar en ${materias.join(", ")}).`,
             indicadores: [
@@ -1174,7 +1316,7 @@ function construirEstructura4Sesiones(materias, grupoObj) {
         },
         {
             numero: 4,
-            titulo: "Sesión 4: Síntesis, revisión y evaluación (50 min)",
+            titulo: "Sesión 4: Síntesis, revisión y evaluación (hasta 50 min)",
             proposito: "Seleccionar hallazgos clave para Fase 2, revisar respuestas completas y valorar el trabajo del equipo.",
             actividades: `Bloque 7 (Ficha de transferencia de hallazgos para Fase 2 y autoevaluación final).`,
             indicadores: [
@@ -1192,13 +1334,14 @@ function abrirProyectoEnEspacioTrabajo(proyecto, grupoIdx = 0, pestana = "guias"
     grupoActivoIdx = Math.min(grupoIdx, proyecto.grupos.length - 1);
     pestanaActiva = pestana;
 
-    ocultarTodasLasVistas();
+    ocultarVistas();
     document.getElementById("vistaProyectoActivo").classList.remove("hidden");
 
     document.getElementById("activoCodigoBadge").textContent = `Código: ${proyecto.codigo}`;
     document.getElementById("activoFaseBadge").textContent = `Fase actual: ${proyecto.faseActual || "Investigación"}`;
     document.getElementById("activoTituloHeading").textContent = proyecto.nombre;
     document.getElementById("activoMetaSub").textContent = `${proyecto.grado} Año EGB • Asignaturas: ${proyecto.materias.join(", ")} • Duración total del proyecto: ${proyecto.duracionTotal}`;
+    mostrarEstadoGuardado("saved", "Proyecto guardado");
 
     const selGrupo = document.getElementById("activoGrupoSelect");
     selGrupo.innerHTML = proyecto.grupos.map((g, idx) =>
@@ -1253,7 +1396,7 @@ function renderizarPestanaGuias() {
                 </div>
                 <p style="margin:0 0 6px 0;"><strong>Objetivo:</strong> ${escaparHtml(guia.objetivo)}</p>
                 <p style="margin:0 0 6px 0;"><strong>Pregunta central:</strong> ${escaparHtml(guia.preguntaCentral)}</p>
-                <p style="margin:0; font-size:0.88rem; color:#475569;"><strong>Viabilidad temporal:</strong> Diseñada para completarse dentro de las 4 sesiones de 50 minutos junto con las demás asignaturas vinculadas.</p>
+                <p style="margin:0; font-size:0.88rem; color:#475569;"><strong>Distribución horaria:</strong> Organizada en 4 sesiones de hasta 50 minutos.</p>
             </div>
         `;
     }).join("");
@@ -1261,7 +1404,7 @@ function renderizarPestanaGuias() {
     return `
         <div class="panel">
             <div class="banner-info">
-                <strong>Organización de la fase de Investigación:</strong> Esta fase se organiza en cuatro sesiones de hasta 50 minutos.<br>
+                <strong>Fase de Investigación:</strong> Organizada en cuatro sesiones de hasta 50 minutos.<br>
                 <strong>Producto que prepara ${escaparHtml(g.letra)} para Desarrollo:</strong> ${escaparHtml(g.productoFinal)}
             </div>
             ${tarjetas}
@@ -1301,7 +1444,7 @@ function renderizarPestanaSesiones() {
                 </summary>
                 <div class="session-content">
                     <p style="margin:0 0 6px 0;"><strong>Propósito:</strong> ${escaparHtml(ses.proposito)}</p>
-                    <p style="margin:0 0 10px 0;"><strong>Actividades de la guía que corresponde trabajar:</strong> ${escaparHtml(ses.actividades)}</p>
+                    <p style="margin:0 0 10px 0;"><strong>Actividades de la guía:</strong> ${escaparHtml(ses.actividades)}</p>
                     <table class="data-table">
                         <thead><tr><th>Indicadores observables (${escaparHtml(g.letra)})</th><th>Estado</th></tr></thead>
                         <tbody>${filas}</tbody>
@@ -1331,7 +1474,7 @@ function renderizarPestanaSesiones() {
                 <button type="button" class="btn btn-secondary" onclick="imprimirSeguimientoCompletoGrupo()">Imprimir seguimiento completo</button>
             </div>
             <div class="banner-info">
-                Esta fase se organiza en cuatro sesiones de hasta 50 minutos. Durante cada sesión, selecciona el grupo en la barra superior y registra sus avances. Este registro es formativo y no modifica automáticamente la calificación de la rúbrica.
+                La fase de Investigación se organiza en cuatro sesiones de hasta 50 minutos. Este registro formativo se guarda automáticamente por grupo y sesión.
             </div>
             ${bloques}
         </div>
@@ -1342,19 +1485,16 @@ function actualizarCheckSesion(sesNum, indIdx, valor) {
     const g = proyectoActivo.grupos[grupoActivoIdx];
     if (!g.seguimiento[sesNum]) g.seguimiento[sesNum] = { indicadores: {}, observacion: "", pendiente: "" };
     g.seguimiento[sesNum].indicadores[indIdx] = valor;
-    programarGuardadoAutomatico();
+    programarAutoguardado();
 }
 
 function actualizarTextoCheckSesion(sesNum, campo, valor) {
     const g = proyectoActivo.grupos[grupoActivoIdx];
     if (!g.seguimiento[sesNum]) g.seguimiento[sesNum] = { indicadores: {}, observacion: "", pendiente: "" };
     g.seguimiento[sesNum][campo] = valor;
-    programarGuardadoAutomatico();
+    programarAutoguardado();
 }
 
-// ============================================================================
-// 6. RÚBRICA DE EVALUACIÓN E IMPRESIÓN / GUARDADO EN PDF CORREGIDO
-// ============================================================================
 function calcularNotaRubrica(niveles) {
     let pendientes = 0, suma = 0;
     CRITERIOS_RUBRICA.forEach(c => {
@@ -1370,11 +1510,7 @@ function calcularNotaRubrica(niveles) {
             texto: `Resultado provisional: ${nota} / 10 (faltan ${pendientes} criterio(s) por evaluar)`
         };
     }
-    return {
-        provisional: false,
-        nota,
-        texto: `Nota final Fase 1: ${nota} / 10`
-    };
+    return { provisional: false, nota, texto: `Nota final Fase 1: ${nota} / 10` };
 }
 
 function renderizarPestanaEvaluacion() {
@@ -1403,6 +1539,41 @@ function renderizarPestanaEvaluacion() {
             </tr>
         `;
     }).join("");
+
+    // Sección de correo: si NO hay servicio conectado, se oculta el formulario y se muestra solo el aviso limpio
+    const correoConectado = Boolean(EMAIL_SERVICE_URL && EMAIL_SERVICE_URL.trim() !== "");
+    const bloqueCorreoHtml = !correoConectado
+        ? `<p style="margin:10px 0 0 0; color:#334155;">El envío por correo todavía no está disponible. Puedes imprimir o guardar tu evaluación en PDF.</p>`
+        : `
+            <div style="margin-top:10px;">
+                <button type="button" class="btn btn-secondary" onclick="alternarPanelCorreo()">Enviar evaluación por correo</button>
+            </div>
+            <div id="panelCorreoInline" class="hidden" style="margin-top:14px; padding:14px; background:#ffffff; border:1px solid var(--border); border-radius:8px;">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="field-label">Destinatarios (separados por coma):</label>
+                        <input type="text" id="correoDestinatarios" placeholder="est1@escuela.edu.ec, est2@escuela.edu.ec" oninput="actualizarVistaPreviaCorreo()">
+                    </div>
+                    <div class="form-group">
+                        <label class="field-label">Asunto:</label>
+                        <input type="text" id="correoAsunto" value="ProyectaEC — Evaluación de Investigación — ${escaparHtml(g.letra)}" oninput="actualizarVistaPreviaCorreo()">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="field-label">Mensaje:</label>
+                    <textarea id="correoMensaje" rows="3" oninput="actualizarVistaPreviaCorreo()">Estimados estudiantes:
+Les comparto la rúbrica de la fase de investigación con su calificación y retroalimentación.
+Saludos,
+${escaparHtml(proyectoActivo.docenteNombre)}</textarea>
+                </div>
+                <label class="field-label">Vista previa antes de enviar:</label>
+                <div id="correoVistaPrevia" class="preview-box"></div>
+                <div style="margin-top:10px;">
+                    <button type="button" id="btnEnviarCorreoReal" class="btn btn-primary" onclick="enviarEvaluacionPorCorreo()">Confirmar y enviar correo</button>
+                </div>
+                <div id="correoEstadoEnvio" style="margin-top:8px; font-size:0.9rem;"></div>
+            </div>
+        `;
 
     return `
         <div class="panel">
@@ -1446,45 +1617,11 @@ function renderizarPestanaEvaluacion() {
                 </div>
             </div>
 
-            <!-- BOTÓN ÚNICO CORREGIDO DE IMPRESIÓN / PDF Y CORREO DEBAJO DE TODOS LOS CAMPOS -->
             <div style="margin-top:16px; padding:16px; background:#f8fafc; border:1.5px solid var(--border); border-left:5px solid var(--primary); border-radius:9px;">
                 <h4 style="margin:0 0 8px 0; color:var(--primary);">Guardar y compartir evaluación (${escaparHtml(g.letra)})</h4>
-                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-                    <button type="button" class="btn btn-primary" onclick="imprimirOGuardarRubricaPdf()">Imprimir o guardar rúbrica en PDF</button>
-                    <button type="button" class="btn btn-secondary" onclick="alternarPanelCorreoRubrica()">Enviar evaluación por correo</button>
-                </div>
-                <p class="help-text" style="margin-top:8px;">Se abrirá la ventana de impresión. Puedes imprimir o seleccionar “Guardar como PDF”.</p>
-
-                <div id="panelCorreoInline" class="hidden" style="margin-top:14px; padding:14px; background:#ffffff; border:1px solid var(--border); border-radius:8px;">
-                    <p style="margin:0 0 8px 0; font-weight:600; color:var(--primary);">Envía a tus estudiantes la rúbrica con la calificación y la retroalimentación del grupo seleccionado.</p>
-                    <div class="banner-info">
-                        ${EMAIL_SERVICE_URL
-                            ? "Servicio de envío configurado. Se enviará un correo individual por destinatario."
-                            : "Envío de correo pendiente de configuración del servidor externo. Utiliza 'Imprimir o guardar rúbrica en PDF' para guardar el documento."}
-                    </div>
-                    <div class="form-grid">
-                        <div class="form-group">
-                            <label class="field-label">Destinatarios (separados por coma o punto y coma):</label>
-                            <input type="text" id="correoDestinatarios" placeholder="est1@escuela.edu.ec, est2@escuela.edu.ec">
-                        </div>
-                        <div class="form-group">
-                            <label class="field-label">Asunto editable:</label>
-                            <input type="text" id="correoAsunto" value="ProyectaEC — Evaluación de Investigación — ${escaparHtml(g.letra)}">
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label class="field-label">Mensaje editable:</label>
-                        <textarea id="correoMensaje" rows="4">Estimados estudiantes:
-Les comparto la rúbrica de la fase de investigación, con la calificación, las fortalezas observadas y las recomendaciones para continuar mejorando. Revisen el siguiente paso de mejora antes de iniciar la fase de desarrollo.
-Saludos,
-${escaparHtml(proyectoActivo.docenteNombre)}</textarea>
-                    </div>
-                    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-                        <input type="password" id="correoTokenDocente" style="max-width:280px;" placeholder="Código autorización servidor">
-                        <button type="button" class="btn btn-primary" ${EMAIL_SERVICE_URL ? "" : "disabled"} onclick="enviarCorreoServidor()">Enviar correo con evaluación</button>
-                    </div>
-                    <div id="correoResultadoEstado" style="margin-top:8px; font-size:0.9rem;"></div>
-                </div>
+                <button type="button" class="btn btn-primary" onclick="imprimirOGuardarRubricaPdf()">Imprimir o guardar rúbrica en PDF</button>
+                <p class="help-text">Se abrirá la ventana de impresión. Puedes imprimir o seleccionar “Guardar como PDF”.</p>
+                ${bloqueCorreoHtml}
             </div>
         </div>
     `;
@@ -1493,7 +1630,7 @@ ${escaparHtml(proyectoActivo.docenteNombre)}</textarea>
 function cambiarNivelRubrica(critId, valor) {
     const g = proyectoActivo.grupos[grupoActivoIdx];
     g.evaluacion.niveles[critId] = valor;
-    programarGuardadoAutomatico();
+    programarAutoguardado();
 
     const crit = CRITERIOS_RUBRICA.find(c => c.id === critId);
     const ptsEl = document.getElementById(`rubPts_${critId}`);
@@ -1510,16 +1647,254 @@ function cambiarNivelRubrica(critId, valor) {
 function actualizarCampoRubrica(campo, valor) {
     const g = proyectoActivo.grupos[grupoActivoIdx];
     g.evaluacion[campo] = valor;
-    programarGuardadoAutomatico();
+    programarAutoguardado();
 }
 
-function alternarPanelCorreoRubrica() {
-    document.getElementById("panelCorreoInline").classList.toggle("hidden");
+function alternarPanelCorreo() {
+    const p = document.getElementById("panelCorreoInline");
+    if (!p) return;
+    p.classList.toggle("hidden");
+    if (!p.classList.contains("hidden")) actualizarVistaPreviaCorreo();
+}
+
+function actualizarVistaPreviaCorreo() {
+    const prev = document.getElementById("correoVistaPrevia");
+    if (!prev) return;
+    const g = proyectoActivo.grupos[grupoActivoIdx];
+    const calc = calcularNotaRubrica(g.evaluacion.niveles);
+    const dest = document.getElementById("correoDestinatarios")?.value || "";
+    const subj = document.getElementById("correoAsunto")?.value || "";
+    prev.textContent = `Destinatarios: ${dest || "(ninguno)"}\nAsunto: ${subj}\nProyecto: ${proyectoActivo.codigo} - ${proyectoActivo.nombre}\nEquipo: ${g.letra} (${g.enfoque})\nResultado: ${calc.texto}\nFortalezas: ${g.evaluacion.fortalezas || "Sin observaciones"}\nSiguiente paso: ${g.evaluacion.observaciones || "Sin observaciones"}`;
+}
+
+async function enviarEvaluacionPorCorreo() {
+    if (envioCorreoEnCurso || !EMAIL_SERVICE_URL) return;
+    const estadoEl = document.getElementById("correoEstadoEnvio");
+    const btn = document.getElementById("btnEnviarCorreoReal");
+
+    if (!firebaseHabilitado || !authService || !authService.currentUser) {
+        estadoEl.innerHTML = `<span style="color:#991b1b;">Debes iniciar sesión en tu cuenta docente para autorizar el envío de correos.</span>`;
+        return;
+    }
+
+    const dest = document.getElementById("correoDestinatarios").value.split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+    const asunto = document.getElementById("correoAsunto").value.trim();
+    const mensaje = document.getElementById("correoMensaje").value.trim();
+
+    if (dest.length === 0 || !asunto || !mensaje) {
+        estadoEl.innerHTML = `<span style="color:#991b1b;">Completa destinatarios, asunto y mensaje antes de enviar.</span>`;
+        return;
+    }
+
+    envioCorreoEnCurso = true;
+    btn.disabled = true;
+    estadoEl.textContent = "Enviando evaluación...";
+
+    try {
+        const idToken = await authService.currentUser.getIdToken();
+        const g = proyectoActivo.grupos[grupoActivoIdx];
+        const calc = calcularNotaRubrica(g.evaluacion.niveles);
+
+        const resp = await fetch(EMAIL_SERVICE_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${idToken}`
+            },
+            body: JSON.stringify({
+                codigoProyecto: proyectoActivo.codigo,
+                nombreProyecto: proyectoActivo.nombre,
+                grupo: g.letra,
+                enfoque: g.enfoque,
+                recipients: dest,
+                subject: asunto,
+                message: mensaje,
+                evaluacion: {
+                    resultado: calc.texto,
+                    niveles: g.evaluacion.niveles,
+                    evidenciaGrupal: g.evaluacion.evidenciaGrupal,
+                    participacionIndividual: g.evaluacion.participacionIndividual,
+                    fortalezas: g.evaluacion.fortalezas,
+                    observaciones: g.evaluacion.observaciones
+                }
+            })
+        });
+
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.error || `Error del servidor (${resp.status})`);
+        estadoEl.innerHTML = `<span style="color:#065f46;">Envío aceptado por el servicio de correo para ${data.accepted?.length || dest.length} destinatario(s).</span>`;
+    } catch (err) {
+        estadoEl.innerHTML = `<span style="color:#991b1b;">No se pudo enviar: ${escaparHtml(err.message)}</span>`;
+    } finally {
+        envioCorreoEnCurso = false;
+        btn.disabled = false;
+    }
+}
+    // ============================================================================
+// 6. AVANCE NO DESTRUCTIVO A FASES 2 Y 3 (DESARROLLO Y SOCIALIZACIÓN)
+// ============================================================================
+function renderizarPestanaContinuarFases() {
+    const fp = proyectoActivo.fasesPosteriores || {
+        desarrollo: { productoPlan: "", avances: "" },
+        socializacion: { modalidad: "", fechaPresentacion: "", reflexionFinal: "" }
+    };
+    const g = proyectoActivo.grupos[grupoActivoIdx];
+    const calc = calcularNotaRubrica(g.evaluacion.niveles);
+
+    return `
+        <div class="panel">
+            <h3 style="margin-top:0; color:var(--primary);">Continuar este proyecto (${escaparHtml(proyectoActivo.codigo)}) — Fases siguientes</h3>
+            <div class="banner-info">
+                <strong>Conservación de la Fase 1:</strong> Al avanzar hacia Desarrollo o Socialización, todos los registros, guías, checklists y calificaciones de Investigación (${escaparHtml(g.letra)}: <strong>${escaparHtml(calc.texto)}</strong>) permanecen guardados en las pestañas anteriores.
+            </div>
+
+            <div class="group-config-card">
+                <h4>Fase 2: Desarrollo y construcción del producto (${escaparHtml(g.letra)})</h4>
+                <p style="margin:0 0 8px 0;"><strong>Producto sugerido desde Investigación:</strong> ${escaparHtml(g.productoFinal)}</p>
+                <div class="form-group">
+                    <label class="field-label">Planificación de materiales, tiempos y aplicación de hallazgos:</label>
+                    <textarea rows="3" oninput="actualizarFasePosterior('desarrollo', 'productoPlan', this.value)">${escaparHtml(fp.desarrollo.productoPlan || "")}</textarea>
+                </div>
+                <div class="form-group">
+                    <label class="field-label">Registro de avances y retroalimentación de Desarrollo:</label>
+                    <textarea rows="3" oninput="actualizarFasePosterior('desarrollo', 'avances', this.value)">${escaparHtml(fp.desarrollo.avances || "")}</textarea>
+                </div>
+                <button type="button" class="btn btn-secondary" onclick="cambiarFaseActualProyecto('Desarrollo')">Marcar Fase actual como: Desarrollo</button>
+            </div>
+
+            <div class="group-config-card" style="border-left-color:var(--primary);">
+                <h4>Fase 3: Socialización y presentación de resultados</h4>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="field-label">Modalidad de socialización (feria, exposición, galería):</label>
+                        <input type="text" value="${escaparHtml(fp.socializacion.modalidad || "")}" oninput="actualizarFasePosterior('socializacion', 'modalidad', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label class="field-label">Fecha prevista de socialización:</label>
+                        <input type="text" value="${escaparHtml(fp.socializacion.fechaPresentacion || "")}" placeholder="Ej. Viernes 18 de diciembre" oninput="actualizarFasePosterior('socializacion', 'fechaPresentacion', this.value)">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="field-label">Conclusiones y reflexión final del proyecto:</label>
+                    <textarea rows="3" oninput="actualizarFasePosterior('socializacion', 'reflexionFinal', this.value)">${escaparHtml(fp.socializacion.reflexionFinal || "")}</textarea>
+                </div>
+                <button type="button" class="btn btn-primary" onclick="cambiarFaseActualProyecto('Socialización')">Marcar Fase actual como: Socialización</button>
+            </div>
+        </div>
+    `;
+}
+
+function actualizarFasePosterior(fase, campo, valor) {
+    if (!proyectoActivo.fasesPosteriores) {
+        proyectoActivo.fasesPosteriores = { desarrollo: {}, socializacion: {} };
+    }
+    proyectoActivo.fasesPosteriores[fase][campo] = valor;
+    programarAutoguardado();
+}
+
+async function cambiarFaseActualProyecto(nuevaFase) {
+    proyectoActivo.faseActual = nuevaFase;
+    document.getElementById("activoFaseBadge").textContent = `Fase actual: ${nuevaFase}`;
+    await guardarProyectoEnAlmacenamiento(proyectoActivo);
+    alert(`El proyecto ${proyectoActivo.codigo} avanzó a la fase: ${nuevaFase}. Los datos de Investigación siguen disponibles en sus pestañas.`);
 }
 
 // ============================================================================
-// CORREGIDO: VISTA DE IMPRESIÓN ESTÁTICA Y VISIBLE PARA GUARDAR RÚBRICA EN PDF
+// 7. IMPRESIÓN / GUARDADO EN PDF ESTÁTICO (RÚBRICA, GUÍAS Y CHECKLISTS)
 // ============================================================================
+function escaparHtml(str) {
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+function abrirVentanaImpresionLista(tituloDoc, htmlCuerpo, esHorizontal) {
+    const orientacion = esHorizontal ? "A4 landscape" : "A4 portrait";
+    const win = window.open("", "_blank", "width=1060,height=800");
+    if (!win) {
+        alert("Tu navegador bloqueó la ventana de impresión. Permite las ventanas emergentes para este sitio e inténtalo de nuevo.");
+        return;
+    }
+
+    const htmlCompleto = `<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>${escaparHtml(tituloDoc)}</title>
+    <style>
+        @page { size: ${orientacion}; margin: 1.4cm; }
+        * { box-sizing: border-box; }
+        body {
+            font-family: "Times New Roman", Times, serif;
+            font-size: 12pt;
+            line-height: 1.38;
+            color: #000000;
+            background: #ffffff;
+            margin: 0;
+            padding: 0;
+        }
+        .no-print-bar {
+            background: #eff6ff;
+            border-bottom: 1.5px solid #93c5fd;
+            padding: 10px 16px;
+            margin-bottom: 14px;
+            font-family: sans-serif;
+            font-size: 10.5pt;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .doc-header { border-bottom: 2px solid #000000; padding-bottom: 6px; margin-bottom: 10px; }
+        .doc-header h1 { font-size: 13.5pt; margin: 0 0 4px 0; text-transform: uppercase; color: #000000; }
+        .meta { margin: 0; font-size: 11.5pt; color: #000000; }
+        table.rubric-table, table.feedback-table, table.work-table {
+            width: 100%; border-collapse: collapse; margin-bottom: 10px; color: #000000;
+        }
+        table.rubric-table th, table.rubric-table td {
+            border: 1px solid #000000; padding: 5px 6px; text-align: left; vertical-align: top; font-size: 10.5pt;
+        }
+        table.rubric-table th, table.work-table th { background: #f2f2f2; font-weight: bold; }
+        table.feedback-table td, table.work-table th, table.work-table td {
+            border: 1px solid #000000; padding: 6px 8px; text-align: left; vertical-align: top; font-size: 11.5pt;
+        }
+        .grade-box { border: 1.5px solid #000000; padding: 6px 10px; margin-bottom: 10px; font-size: 12pt; }
+        .text-block { white-space: pre-wrap; margin-top: 4px; }
+        .sec-box { border: 1px solid #000000; padding: 8px 10px; margin-bottom: 10px; }
+        .sec-title {
+            font-weight: bold; background: #f2f2f2; border-bottom: 1px solid #000000;
+            padding: 3px 6px; margin: -8px -10px 7px -10px;
+        }
+        .reading-box { border-left: 3px solid #000000; padding: 4px 8px; margin: 6px 0; text-align: justify; }
+        .write-lines { border-bottom: 1px solid #000000; height: 22px; margin-bottom: 5px; }
+        .math-grid-box { border: 1px solid #000000; height: 90px; margin: 6px 0; }
+        .mcq-item { margin-bottom: 7px; page-break-inside: avoid; }
+        .mcq-options { list-style: none; padding-left: 12px; margin: 3px 0; }
+        .apoyo-box { border: 1.5px dashed #000000; padding: 6px 8px; margin: 6px 0; }
+        .no-break { page-break-inside: avoid; }
+        @media print { .no-print-bar { display: none !important; } }
+    </style>
+</head>
+<body>
+    <div class="no-print-bar">
+        <span>Vista lista para imprimir o guardar como PDF (${esHorizontal ? "Horizontal A4" : "Vertical A4"}).</span>
+        <button onclick="window.print()" style="background:#1e3a8a; color:#ffffff; border:none; padding:7px 14px; border-radius:6px; font-weight:bold; cursor:pointer;">Imprimir o guardar como PDF</button>
+    </div>
+    <div>${htmlCuerpo}</div>
+    <script>
+        window.addEventListener("load", function() {
+            setTimeout(function() { window.focus(); window.print(); }, 300);
+        });
+    <\/script>
+</body>
+</html>`;
+
+    win.document.open();
+    win.document.write(htmlCompleto);
+    win.document.close();
+}
+
 function imprimirOGuardarRubricaPdf() {
     if (!proyectoActivo) return;
     const g = proyectoActivo.grupos[grupoActivoIdx];
@@ -1582,210 +1957,22 @@ function imprimirOGuardarRubricaPdf() {
             <tbody>${filasTabla}</tbody>
         </table>
 
-        <div class="grade-box">
-            <strong>Calificación / Estado:</strong> ${escaparHtml(calc.texto)}
-        </div>
+        <div class="grade-box"><strong>Calificación / Estado:</strong> ${escaparHtml(calc.texto)}</div>
 
         <table class="feedback-table">
             <tbody>
                 <tr>
-                    <td style="width:50%;">
-                        <strong>Evidencia grupal verificada:</strong>
-                        <div class="text-block">${escaparHtml(ev.evidenciaGrupal || "Sin observaciones registradas.")}</div>
-                    </td>
-                    <td style="width:50%;">
-                        <strong>Registro de participación individual:</strong>
-                        <div class="text-block">${escaparHtml(ev.participacionIndividual || "Sin observaciones registradas.")}</div>
-                    </td>
+                    <td style="width:50%;"><strong>Evidencia grupal verificada:</strong><div class="text-block">${escaparHtml(ev.evidenciaGrupal || "Sin observaciones registradas.")}</div></td>
+                    <td style="width:50%;"><strong>Registro de participación individual:</strong><div class="text-block">${escaparHtml(ev.participacionIndividual || "Sin observaciones registradas.")}</div></td>
                 </tr>
                 <tr>
-                    <td style="width:50%;">
-                        <strong>Fortalezas observadas:</strong>
-                        <div class="text-block">${escaparHtml(ev.fortalezas || "Sin observaciones registradas.")}</div>
-                    </td>
-                    <td style="width:50%;">
-                        <strong>Observaciones y siguiente paso de mejora:</strong>
-                        <div class="text-block">${escaparHtml(ev.observaciones || "Sin observaciones registradas.")}</div>
-                    </td>
+                    <td style="width:50%;"><strong>Fortalezas observadas:</strong><div class="text-block">${escaparHtml(ev.fortalezas || "Sin observaciones registradas.")}</div></td>
+                    <td style="width:50%;"><strong>Observaciones y siguiente paso de mejora:</strong><div class="text-block">${escaparHtml(ev.observaciones || "Sin observaciones registradas.")}</div></td>
                 </tr>
             </tbody>
         </table>
     `;
-
     abrirVentanaImpresionLista(`Rubrica_${proyectoActivo.codigo}_${g.letra}`, contenidoEstatico, true);
-}
-
-// ============================================================================
-// 7. CONTINUAR ESTE PROYECTO (FASE 2: DESARROLLO Y FASE 3: SOCIALIZACIÓN)
-// ============================================================================
-function renderizarPestanaContinuarFases() {
-    const fp = proyectoActivo.fasesPosteriores || {
-        desarrollo: { productoPlan: "", avances: "" },
-        socializacion: { modalidad: "", fechaPresentacion: "", reflexionFinal: "" }
-    };
-    const g = proyectoActivo.grupos[grupoActivoIdx];
-    const calc = calcularNotaRubrica(g.evaluacion.niveles);
-
-    return `
-        <div class="panel">
-            <h3 style="margin-top:0; color:var(--primary);">Continuar este proyecto (${escaparHtml(proyectoActivo.codigo)}) — Fases siguientes</h3>
-            <div class="banner-info">
-                <strong>Conservación de la Fase 1:</strong> Al avanzar hacia Desarrollo o Socialización, todos los registros, guías, checklists y calificaciones de la fase de Investigación (${escaparHtml(g.letra)}: <strong>${escaparHtml(calc.texto)}</strong>) permanecen intactos en las pestañas anteriores.
-            </div>
-
-            <div class="group-config-card">
-                <h4>Fase 2: Desarrollo y construcción del producto (${escaparHtml(g.letra)})</h4>
-                <p style="margin:0 0 8px 0;"><strong>Producto sugerido desde Investigación:</strong> ${escaparHtml(g.productoFinal)}</p>
-                <div class="form-group">
-                    <label class="field-label">Planificación de materiales, tiempos y aplicación de hallazgos de Investigación:</label>
-                    <textarea rows="3" oninput="actualizarFasePosterior('desarrollo', 'productoPlan', this.value)">${escaparHtml(fp.desarrollo.productoPlan || "")}</textarea>
-                </div>
-                <div class="form-group">
-                    <label class="field-label">Registro de avances y retroalimentación de Desarrollo:</label>
-                    <textarea rows="3" oninput="actualizarFasePosterior('desarrollo', 'avances', this.value)">${escaparHtml(fp.desarrollo.avances || "")}</textarea>
-                </div>
-                <button type="button" class="btn btn-secondary" onclick="cambiarFaseActualProyecto('Desarrollo')">Marcar Fase actual como: Desarrollo</button>
-            </div>
-
-            <div class="group-config-card" style="border-left-color:var(--primary);">
-                <h4>Fase 3: Socialización y presentación de resultados</h4>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label class="field-label">Modalidad de socialización (feria, exposición, galería):</label>
-                        <input type="text" value="${escaparHtml(fp.socializacion.modalidad || "")}" oninput="actualizarFasePosterior('socializacion', 'modalidad', this.value)">
-                    </div>
-                    <div class="form-group">
-                        <label class="field-label">Fecha prevista de socialización:</label>
-                        <input type="text" value="${escaparHtml(fp.socializacion.fechaPresentacion || "")}" placeholder="Ej. Viernes 18 de diciembre" oninput="actualizarFasePosterior('socializacion', 'fechaPresentacion', this.value)">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="field-label">Conclusiones y reflexión final del proyecto:</label>
-                    <textarea rows="3" oninput="actualizarFasePosterior('socializacion', 'reflexionFinal', this.value)">${escaparHtml(fp.socializacion.reflexionFinal || "")}</textarea>
-                </div>
-                <button type="button" class="btn btn-primary" onclick="cambiarFaseActualProyecto('Socialización')">Marcar Fase actual como: Socialización</button>
-            </div>
-        </div>
-    `;
-}
-
-function actualizarFasePosterior(fase, campo, valor) {
-    if (!proyectoActivo.fasesPosteriores) {
-        proyectoActivo.fasesPosteriores = { desarrollo: {}, socializacion: {} };
-    }
-    proyectoActivo.fasesPosteriores[fase][campo] = valor;
-    programarGuardadoAutomatico();
-}
-
-async function cambiarFaseActualProyecto(nuevaFase) {
-    proyectoActivo.faseActual = nuevaFase;
-    document.getElementById("activoFaseBadge").textContent = `Fase actual: ${nuevaFase}`;
-    await persistirProyecto(proyectoActivo);
-    alert(`El proyecto ${proyectoActivo.codigo} avanzó a la fase: ${nuevaFase}. Los datos de Investigación siguen disponibles en sus pestañas.`);
-}
-    // ============================================================================
-// 8. VENTANA DE IMPRESIÓN ESTÁTICA SEGURA (CORRIGE PDF EN BLANCO)
-// ============================================================================
-function escaparHtml(str) {
-    return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-}
-
-function abrirVentanaImpresionLista(tituloDoc, htmlCuerpo, esHorizontal) {
-    const orientacion = esHorizontal ? "A4 landscape" : "A4 portrait";
-    const win = window.open("", "_blank", "width=1060,height=800");
-    if (!win) {
-        alert("Tu navegador bloqueó la ventana de impresión. Permite las ventanas emergentes para este sitio e inténtalo de nuevo.");
-        return;
-    }
-
-    const htmlCompleto = `<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <title>${escaparHtml(tituloDoc)}</title>
-    <style>
-        @page { size: ${orientacion}; margin: 1.4cm; }
-        * { box-sizing: border-box; }
-        body {
-            font-family: "Times New Roman", Times, serif;
-            font-size: 12pt;
-            line-height: 1.38;
-            color: #000000;
-            background: #ffffff;
-            margin: 0;
-            padding: 0;
-        }
-        .no-print-bar {
-            background: #eff6ff;
-            border-bottom: 1.5px solid #93c5fd;
-            padding: 10px 16px;
-            margin-bottom: 14px;
-            font-family: sans-serif;
-            font-size: 10.5pt;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .doc-header { border-bottom: 2px solid #000000; padding-bottom: 6px; margin-bottom: 10px; }
-        .doc-header h1 { font-size: 13.5pt; margin: 0 0 4px 0; text-transform: uppercase; color: #000000; }
-        .meta { margin: 0; font-size: 11.5pt; color: #000000; }
-        table.rubric-table, table.feedback-table, table.work-table {
-            width: 100%; border-collapse: collapse; margin-bottom: 10px; color: #000000;
-        }
-        table.rubric-table th, table.rubric-table td {
-            border: 1px solid #000000; padding: 5px 6px; text-align: left; vertical-align: top; font-size: 10.5pt;
-        }
-        table.rubric-table th, table.work-table th { background: #f2f2f2; font-weight: bold; }
-        table.feedback-table td, table.work-table th, table.work-table td {
-            border: 1px solid #000000; padding: 6px 8px; text-align: left; vertical-align: top; font-size: 11.5pt;
-        }
-        .grade-box {
-            border: 1.5px solid #000000; padding: 6px 10px; margin-bottom: 10px; font-size: 12pt;
-        }
-        .text-block { white-space: pre-wrap; margin-top: 4px; }
-        .sec-box { border: 1px solid #000000; padding: 8px 10px; margin-bottom: 10px; }
-        .sec-title {
-            font-weight: bold; background: #f2f2f2; border-bottom: 1px solid #000000;
-            padding: 3px 6px; margin: -8px -10px 7px -10px;
-        }
-        .reading-box { border-left: 3px solid #000000; padding: 4px 8px; margin: 6px 0; text-align: justify; }
-        .write-lines { border-bottom: 1px solid #000000; height: 22px; margin-bottom: 5px; }
-        .math-grid-box { border: 1px solid #000000; height: 90px; margin: 6px 0; }
-        .mcq-item { margin-bottom: 7px; page-break-inside: avoid; }
-        .mcq-options { list-style: none; padding-left: 12px; margin: 3px 0; }
-        .apoyo-box { border: 1.5px dashed #000000; padding: 6px 8px; margin: 6px 0; }
-        .no-break { page-break-inside: avoid; }
-        @media print {
-            .no-print-bar { display: none !important; }
-        }
-    </style>
-</head>
-<body>
-    <div class="no-print-bar">
-        <span>Vista lista para imprimir o guardar como PDF (${esHorizontal ? "Horizontal A4" : "Vertical A4"}).</span>
-        <button onclick="window.print()" style="background:#1e3a8a; color:#ffffff; border:none; padding:7px 14px; border-radius:6px; font-weight:bold; cursor:pointer;">Imprimir o guardar como PDF</button>
-    </div>
-    <div id="printableRoot">
-        ${htmlCuerpo}
-    </div>
-    <script>
-        window.addEventListener("load", function() {
-            setTimeout(function() {
-                window.focus();
-                window.print();
-            }, 300);
-        });
-    <\/script>
-</body>
-</html>`;
-
-    win.document.open();
-    win.document.write(htmlCompleto);
-    win.document.close();
 }
 
 function generarHtmlApoyoGrupo(g) {
@@ -1803,19 +1990,13 @@ function imprimirGuiaEstudiante(materia) {
     const g = proyectoActivo.grupos[grupoActivoIdx];
     const guia = g.guias[materia];
     if (!guia) return;
-    const htmlApoyo = generarHtmlApoyoGrupo(g);
-
     const html = `
         <div class="doc-header">
             <h1>PROYECTAEC — GUÍA DE INVESTIGACIÓN DEL ESTUDIANTE (${escaparHtml(materia.toUpperCase())})</h1>
-            <p class="meta">
-                <strong>Proyecto:</strong> ${escaparHtml(proyectoActivo.nombre)} (${escaparHtml(proyectoActivo.codigo)}) &nbsp;|&nbsp;
-                <strong>Grado:</strong> ${escaparHtml(proyectoActivo.grado)} Año EGB &nbsp;|&nbsp;
-                <strong>Equipo:</strong> ${escaparHtml(g.letra)} (${escaparHtml(g.enfoque)})
-            </p>
+            <p class="meta"><strong>Proyecto:</strong> ${escaparHtml(proyectoActivo.nombre)} (${escaparHtml(proyectoActivo.codigo)}) &nbsp;|&nbsp; <strong>Grado:</strong> ${escaparHtml(proyectoActivo.grado)} Año EGB &nbsp;|&nbsp; <strong>Equipo:</strong> ${escaparHtml(g.letra)} (${escaparHtml(g.enfoque)})</p>
         </div>
         <div class="sec-box no-break">
-            <div class="sec-title">1. DATOS DEL EQUIPO, OBJETIVO Y ROLES (SESIÓN 1)</div>
+            <div class="sec-title">1. DATOS DEL EQUIPO, OBJETIVO Y ROLES (SESIÓN 1 — HASTA 50 MIN)</div>
             <p style="margin:3px 0;"><strong>Integrantes:</strong> ${escaparHtml(g.integrantes || "________________________________________________________________")}</p>
             <p style="margin:3px 0;"><strong>Objetivo de aprendizaje:</strong> ${escaparHtml(guia.objetivo)}</p>
             <p style="margin:3px 0;"><strong>Pregunta central de investigación:</strong> ${escaparHtml(guia.preguntaCentral)}</p>
@@ -1825,7 +2006,7 @@ function imprimirGuiaEstudiante(materia) {
                 <tbody>${guia.rolesEquipo.map(r => `<tr><td><strong>${escaparHtml(r.rol)}</strong></td><td>${escaparHtml(r.tarea)}</td><td></td></tr>`).join("")}</tbody>
             </table>
         </div>
-        ${guia.htmlCuerpo.replace("<!--APOYOS_AQUI-->", htmlApoyo)}
+        ${guia.htmlCuerpo.replace("<!--APOYOS_AQUI-->", generarHtmlApoyoGrupo(g))}
     `;
     abrirVentanaImpresionLista(`Guia_${proyectoActivo.codigo}_${g.letra}_${materia}`, html, false);
 }
@@ -1835,28 +2016,20 @@ function imprimirChecklistIndividualSesion(sesNum) {
     const sesiones = construirEstructura4Sesiones(proyectoActivo.materias, g);
     const ses = sesiones.find(s => s.numero === sesNum);
     const reg = g.seguimiento[sesNum] || { indicadores: {}, observacion: "", pendiente: "" };
-
-    const filas = ses.indicadores.map((ind, k) => `
-        <tr><td>${k + 1}. ${escaparHtml(ind)}</td><td><strong>${escaparHtml(reg.indicadores[k] || "No observado")}</strong></td></tr>
-    `).join("");
+    const filas = ses.indicadores.map((ind, k) => `<tr><td>${k + 1}. ${escaparHtml(ind)}</td><td><strong>${escaparHtml(reg.indicadores[k] || "No observado")}</strong></td></tr>`).join("");
 
     const html = `
         <div class="doc-header">
             <h1>PROYECTAEC — CHECKLIST SESIÓN ${ses.numero} DE 4 (${escaparHtml(g.letra)})</h1>
-            <p class="meta"><strong>Proyecto:</strong> ${escaparHtml(proyectoActivo.nombre)} (${escaparHtml(proyectoActivo.codigo)}) &nbsp;|&nbsp; <strong>Grado:</strong> ${escaparHtml(proyectoActivo.grado)} EGB &nbsp;|&nbsp; <strong>Docente:</strong> ${escaparHtml(proyectoActivo.docenteNombre)}</p>
+            <p class="meta"><strong>Proyecto:</strong> ${escaparHtml(proyectoActivo.nombre)} (${escaparHtml(proyectoActivo.codigo)}) &nbsp;|&nbsp; <strong>Grado:</strong> ${escaparHtml(proyectoActivo.grado)} EGB</p>
         </div>
         <div class="sec-box">
             <div class="sec-title">${escaparHtml(ses.titulo)}</div>
             <p><strong>Propósito:</strong> ${escaparHtml(ses.proposito)}</p>
-            <p><strong>Actividades de la guía:</strong> ${escaparHtml(ses.actividades)}</p>
-            <table class="work-table">
-                <thead><tr><th style="width:74%;">Indicador observable</th><th style="width:26%;">Estado</th></tr></thead>
-                <tbody>${filas}</tbody>
-            </table>
-            <p><strong>Observación docente:</strong></p>
-            <div class="text-block" style="border:1px solid #000; padding:6px;">${escaparHtml(reg.observacion || "Sin observaciones registradas.")}</div>
-            <p style="margin-top:8px;"><strong>Pendiente para la siguiente sesión:</strong></p>
-            <div class="text-block" style="border:1px solid #000; padding:6px;">${escaparHtml(reg.pendiente || "Sin pendientes registrados.")}</div>
+            <p><strong>Actividades:</strong> ${escaparHtml(ses.actividades)}</p>
+            <table class="work-table"><thead><tr><th style="width:74%;">Indicador observable</th><th style="width:26%;">Estado</th></tr></thead><tbody>${filas}</tbody></table>
+            <p><strong>Observación docente:</strong></p><div class="text-block" style="border:1px solid #000; padding:6px;">${escaparHtml(reg.observacion || "Sin observaciones.")}</div>
+            <p style="margin-top:8px;"><strong>Pendiente para la siguiente sesión:</strong></p><div class="text-block" style="border:1px solid #000; padding:6px;">${escaparHtml(reg.pendiente || "Sin pendientes.")}</div>
         </div>
     `;
     abrirVentanaImpresionLista(`Checklist_${proyectoActivo.codigo}_${g.letra}_S${sesNum}`, html, false);
@@ -1867,17 +2040,11 @@ function imprimirSeguimientoCompletoGrupo() {
     const sesiones = construirEstructura4Sesiones(proyectoActivo.materias, g);
     const bloques = sesiones.map(ses => {
         const reg = g.seguimiento[ses.numero] || { indicadores: {}, observacion: "", pendiente: "" };
-        const filas = ses.indicadores.map((ind, k) => `
-            <tr><td>${k + 1}. ${escaparHtml(ind)}</td><td><strong>${escaparHtml(reg.indicadores[k] || "No observado")}</strong></td></tr>
-        `).join("");
+        const filas = ses.indicadores.map((ind, k) => `<tr><td>${k + 1}. ${escaparHtml(ind)}</td><td><strong>${escaparHtml(reg.indicadores[k] || "No observado")}</strong></td></tr>`).join("");
         return `
             <div class="sec-box no-break">
                 <div class="sec-title">${escaparHtml(ses.titulo)}</div>
-                <p style="margin:3px 0;"><strong>Propósito:</strong> ${escaparHtml(ses.proposito)}</p>
-                <table class="work-table">
-                    <thead><tr><th style="width:74%;">Indicador observable</th><th style="width:26%;">Estado</th></tr></thead>
-                    <tbody>${filas}</tbody>
-                </table>
+                <table class="work-table"><thead><tr><th style="width:74%;">Indicador observable</th><th style="width:26%;">Estado</th></tr></thead><tbody>${filas}</tbody></table>
                 <p style="margin:3px 0;"><strong>Observación:</strong> ${escaparHtml(reg.observacion || "Sin observaciones.")}</p>
                 <p style="margin:3px 0;"><strong>Pendiente:</strong> ${escaparHtml(reg.pendiente || "Sin pendientes.")}</p>
             </div>
@@ -1886,10 +2053,9 @@ function imprimirSeguimientoCompletoGrupo() {
 
     const html = `
         <div class="doc-header">
-            <h1>PROYECTAEC — SEGUIMIENTO COMPLETO DE INVESTIGACIÓN (4 SESIONES × 50 MIN)</h1>
-            <p class="meta"><strong>Proyecto:</strong> ${escaparHtml(proyectoActivo.nombre)} (${escaparHtml(proyectoActivo.codigo)}) &nbsp;|&nbsp; <strong>Grupo:</strong> ${escaparHtml(g.letra)} — ${escaparHtml(g.enfoque)}</p>
-        </div>
-        ${bloques}
+            <h1>PROYECTAEC — SEGUIMIENTO DE INVESTIGACIÓN (4 SESIONES × 50 MIN)</h1>
+            <p class="meta"><strong>Proyecto:</strong> ${escaparHtml(proyectoActivo.nombre)} (${escaparHtml(proyectoActivo.codigo)}) &nbsp;|&nbsp; <strong>Grupo:</strong> ${escaparHtml(g.letra)}</p>
+        </div>${bloques}
     `;
     abrirVentanaImpresionLista(`Seguimiento_${proyectoActivo.codigo}_${g.letra}`, html, false);
 }
@@ -1908,51 +2074,13 @@ function imprimirSolucionarioGrupo() {
         <div class="doc-header">
             <h1>SOLUCIONARIO DOCENTE — ${escaparHtml(proyectoActivo.codigo)} (${escaparHtml(g.letra)})</h1>
             <p class="meta"><strong>Uso exclusivo del docente</strong> &nbsp;|&nbsp; ${escaparHtml(g.enfoque)}</p>
-        </div>
-        ${bloques}
+        </div>${bloques}
     `;
     abrirVentanaImpresionLista(`Solucionario_${proyectoActivo.codigo}_${g.letra}`, html, false);
 }
 
-async function enviarCorreoServidor() {
-    if (envioCorreoEnCurso || !EMAIL_SERVICE_URL) return;
-    const statusEl = document.getElementById("correoResultadoEstado");
-    const dest = document.getElementById("correoDestinatarios").value.trim();
-    const asunto = document.getElementById("correoAsunto").value.trim();
-    const mensaje = document.getElementById("correoMensaje").value.trim();
-    const token = document.getElementById("correoTokenDocente").value.trim();
-
-    if (!dest || !asunto || !mensaje || !token) {
-        statusEl.innerHTML = `<span style="color:#991b1b;">Completa destinatarios, asunto, mensaje y código de autorización.</span>`;
-        return;
-    }
-    envioCorreoEnCurso = true;
-    statusEl.innerHTML = "Enviando...";
-    try {
-        const g = proyectoActivo.grupos[grupoActivoIdx];
-        const resp = await fetch(EMAIL_SERVICE_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-            body: JSON.stringify({
-                grupo: g.letra,
-                proyecto: `${proyectoActivo.codigo} - ${proyectoActivo.nombre}`,
-                recipients: dest.split(/[,;]+/).map(s => s.trim()).filter(Boolean),
-                subject: asunto,
-                message: mensaje
-            })
-        });
-        const data = await resp.json().catch(() => ({}));
-        if (!resp.ok) throw new Error(data.error || `Error HTTP ${resp.status}`);
-        statusEl.innerHTML = `<span style="color:#065f46;">✅ Envío aceptado por el servicio de correo.</span>`;
-    } catch (err) {
-        statusEl.innerHTML = `<span style="color:#991b1b;">❌ Error: ${escaparHtml(err.message)}</span>`;
-    } finally {
-        envioCorreoEnCurso = false;
-    }
-}
-
 // ============================================================================
-// 9. SOLUCIONARIO Y GUÍAS AJUSTADAS A 4 SESIONES DE 50 MINUTOS (GRUPOS A - E)
+// 8. SOLUCIONARIO Y GUÍAS (4 SESIONES DE HASTA 50 MINUTOS)
 // ============================================================================
 const SOLUCIONARIO_DOCENTE = {
     "Grupo A": {
@@ -2001,12 +2129,12 @@ function armarGuiaViable4Sesiones(cfg) {
         contenidoCompleto: function() {
             return `
             <div class="sec-box no-break">
-                <div class="sec-title">2. CONOCIMIENTOS PREVIOS (SESIÓN 1 — 15 MIN)</div>
+                <div class="sec-title">2. CONOCIMIENTOS PREVIOS (SESIÓN 1 — HASTA 50 MIN)</div>
                 <p><strong>Ítem 1.</strong> ${cfg.previos[0]}</p><div class="write-lines"></div>
                 <p><strong>Ítem 2.</strong> ${cfg.previos[1]}</p><div class="write-lines"></div>
             </div>
             <div class="sec-box">
-                <div class="sec-title">3. TEXTO / DATOS DE REFERENCIA (SESIÓN 2 — 20 MIN)</div>
+                <div class="sec-title">3. TEXTO / DATOS DE REFERENCIA (SESIÓN 2 — HASTA 50 MIN)</div>
                 <div style="font-size:10.5pt; font-style:italic; margin-bottom:4px;">Procedencia: ${cfg.procedenciaTexto1}</div>
                 <div class="reading-box">${cfg.lecturaCompleta}</div>
             </div>
@@ -2019,12 +2147,12 @@ function armarGuiaViable4Sesiones(cfg) {
                 <!--APOYOS_AQUI-->
             </div>
             <div class="sec-box">
-                <div class="sec-title">5. COMPRENSIÓN DE LECTURA Y DATOS (SESIÓN 2 — 25 MIN)</div>
+                <div class="sec-title">5. COMPRENSIÓN DE LECTURA Y DATOS (SESIÓN 2)</div>
                 ${cfg.preguntasMcq.map(q => `<div class="mcq-item"><p><strong>${q.num}.</strong> ${q.enunciado}</p><ul class="mcq-options">${q.opciones.map(op => `<li>${op}</li>`).join("")}</ul></div>`).join("")}
                 <p><strong>Ítem 9 (Inferencia):</strong> ${cfg.itemInferencia}</p><div class="write-lines"></div>
             </div>
             <div class="sec-box">
-                <div class="sec-title">6. CONTRASTE, ARGUMENTACIÓN Y APLICACIÓN (SESIÓN 3 — 50 MIN)</div>
+                <div class="sec-title">6. CONTRASTE, ARGUMENTACIÓN Y APLICACIÓN (SESIÓN 3 — HASTA 50 MIN)</div>
                 <div style="font-size:10.5pt; font-style:italic; margin-bottom:4px;">Procedencia Texto 2: ${cfg.procedenciaTexto2}</div>
                 <div class="reading-box">${cfg.texto2Completo}</div>
                 <p><strong>Ítem 10 (Tabla comparativa):</strong></p>
@@ -2037,7 +2165,7 @@ function armarGuiaViable4Sesiones(cfg) {
                 ${cfg.aplicacionHtml}
             </div>
             <div class="sec-box no-break">
-                <div class="sec-title">7. SÍNTESIS PARA FASE 2 Y AUTOEVALUACIÓN (SESIÓN 4 — 50 MIN)</div>
+                <div class="sec-title">7. SÍNTESIS PARA FASE 2 Y AUTOEVALUACIÓN (SESIÓN 4 — HASTA 50 MIN)</div>
                 <p><strong>Ítem 15 (Hallazgos verificables para Fase 2):</strong> Escriban 3 datos o ideas clave que usarán en su producto final:</p>
                 <div class="write-lines"></div><div class="write-lines"></div><div class="write-lines"></div>
                 <table class="work-table" style="margin-top:8px;">
