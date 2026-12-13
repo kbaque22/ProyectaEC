@@ -425,6 +425,7 @@
             <button type="button" id="tabBtnSesiones" class="main-tab-btn" onclick="cambiarPestanaProyecto('sesiones')">Seguimiento de sesiones</button>
             <button type="button" id="tabBtnEvaluacion" class="main-tab-btn" onclick="cambiarPestanaProyecto('evaluacion')">Evaluación y retroalimentación</button>
             <button type="button" id="tabBtnFases" class="main-tab-btn" onclick="cambiarPestanaProyecto('fases')">Fase 2 · Desarrollo</button>
+            <button type="button" id="tabBtnSocial" class="main-tab-btn" onclick="cambiarPestanaProyecto('social')">Fase 3 · Socialización</button>
         </div>
 
         <div id="contenidoPestanaActiva"></div>
@@ -1246,7 +1247,7 @@ async function abrirProyectoPorId(id) {
         alert("No se pudo recuperar el proyecto seleccionado.");
         return;
     }
-    abrirProyectoEnEspacioTrabajo(encontrado, 0, ["Desarrollo","Socialización"].includes(encontrado.faseActual) ? "fases" : "guias");
+    abrirProyectoEnEspacioTrabajo(encontrado, 0, encontrado.faseActual==="Socialización" ? "social" : encontrado.faseActual==="Desarrollo" ? "fases" : "guias");
 }
 
 function crearOtroProyectoConMismosGrupos() {
@@ -1396,7 +1397,7 @@ function abrirProyectoEnEspacioTrabajo(proyecto, grupoIdx = 0, pestana = "guias"
 function actualizarResumenGrupoActivo() {
     if (!proyectoActivo) return;
     const g = proyectoActivo.grupos[grupoActivoIdx];
-    document.getElementById("activoGrupoResumen").hidden = pestanaActiva === "fases";
+    document.getElementById("activoGrupoResumen").hidden = ["fases","social"].includes(pestanaActiva);
     document.getElementById("activoGrupoResumen").textContent =
         `Integrantes: ${g.integrantes || "Por definir"} | Apoyo: ${g.apoyoTipo === "ninguno" ? "Estándar" : (g.apoyoTipo || "ninguno").toUpperCase()}`;
 }
@@ -1416,11 +1417,13 @@ function cambiarPestanaProyecto(pestana) {
     document.getElementById("tabBtnEvaluacion").classList.toggle("active", pestana === "evaluacion");
     document.getElementById("tabBtnFases").classList.toggle("active", pestana === "fases");
 
+    document.getElementById("tabBtnSocial").classList.toggle("active",pestana==="social");
     const cont = document.getElementById("contenidoPestanaActiva");
     if (pestana === "guias") cont.innerHTML = renderizarPestanaGuias();
     else if (pestana === "sesiones") cont.innerHTML = renderizarPestanaSesiones();
     else if (pestana === "evaluacion") cont.innerHTML = renderizarPestanaEvaluacion();
     else if (pestana === "fases") cont.innerHTML = renderizarPestanaContinuarFases();
+    else if(pestana==="social") cont.innerHTML=vistaSocial();
 
     guardarEstadoNavegacion();
 }
@@ -2078,7 +2081,7 @@ function fichaDesarrollo(imprimir=false) {
     ${campo("avance","Avances y mejora realizada")}</details>
     <details><summary>3. Evaluar el producto y los compromisos</summary>${rubricaDesarrollo()}</details>
     <div class="dev-acciones"><button class="btn btn-secondary" onclick="guardarProyectoActualManual()">Guardar cambios</button>
-    <button class="btn btn-primary" onclick="cambiarFaseActualProyecto('Desarrollo')">Guardar y continuar en Desarrollo</button></div></section>`;
+    <button class="btn btn-primary" onclick="cambiarFaseActualProyecto('Desarrollo')">Guardar y continuar en Desarrollo</button><button class="btn btn-primary" onclick="cambiarPestanaProyecto('social')">Continuar a Socialización</button></div></section>`;
 }
 function imprimirDesarrollo() {
     abrirVentanaImpresionLista("Ficha de Desarrollo",fichaDesarrollo(true),false);
@@ -2091,37 +2094,121 @@ function renderizarPestanaContinuarFases() {
     const anterior = fp.desarrollo || {};
     const legado = anterior.productoPlan || anterior.avances
         ? `<details class="panel"><summary>Notas anteriores de Desarrollo (proyecto completo)</summary><p>${escaparHtml(anterior.productoPlan)}</p><p>${escaparHtml(anterior.avances)}</p></details>` : "";
-    return fichaDesarrollo() + legado + `<div class="panel"><details><summary>Continuar a Socialización</summary>
-            <div class="group-config-card" style="border-left-color:var(--primary);">
-                <h4>Fase 3: Socialización y presentación de resultados</h4>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label class="field-label">Modalidad de socialización (feria, exposición, galería):</label>
-                        <input type="text" value="${escaparHtml(fp.socializacion.modalidad || "")}" oninput="actualizarFasePosterior('socializacion', 'modalidad', this.value)">
-                    </div>
-                    <div class="form-group">
-                        <label class="field-label">Fecha prevista de socialización:</label>
-                        <input type="text" value="${escaparHtml(fp.socializacion.fechaPresentacion || "")}" placeholder="Ej. Viernes 18 de diciembre" oninput="actualizarFasePosterior('socializacion', 'fechaPresentacion', this.value)">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="field-label">Conclusiones y reflexión final del proyecto:</label>
-                    <textarea rows="3" oninput="actualizarFasePosterior('socializacion', 'reflexionFinal', this.value)">${escaparHtml(fp.socializacion.reflexionFinal || "")}</textarea>
-                </div>
-                <button type="button" class="btn btn-primary" onclick="cambiarFaseActualProyecto('Socialización')">Marcar Fase actual como: Socialización</button>
-            </div></details>
-        </div>
-    `;
+    return fichaDesarrollo() + legado;
 }
 
-function actualizarFasePosterior(fase, campo, valor) {
-    if (!proyectoActivo.fasesPosteriores) {
-        proyectoActivo.fasesPosteriores = { desarrollo: {}, socializacion: {} };
-    }
-    proyectoActivo.fasesPosteriores[fase][campo] = valor;
-    programarAutoguardado();
-}
+const escenasEC={
+ costa:[
+ "El camarón es un crustáceo. En esta maqueta vemos el estanque donde se cría y el manglar que queremos proteger. Sigan las flechas para ver por dónde circula el agua.",
+ "Para contar cómo se vive junto al estuario, escribimos este poema. [Reciten sus cuatro versos.] Con el verso «____» quisimos mostrar ____.",
+ "Este mismo estanque nos sirvió para calcular un área. Medimos con la regla dos lados del rectángulo. En el modelo de la guía son 12 cm y 8 cm. Multiplicamos 12 por 8 y obtuvimos 96 cm². Esa es la superficie de la base, no la cantidad de agua.",
+ "Estas dos flechas muestran cómo se relacionan el agua y el hábitat del camarón. [Recorran las flechas y expliquen cada relación.]",
+ "En el estuario, las familias que se dedican a ____ pueden proteger el manglar al ____.",
+ "Usamos estas tres texturas para diferenciar el agua, las raíces y el suelo. [Muestren cada una.]",
+ "¿Cómo cuidarían el manglar al construir un criadero? Nuestra propuesta es ____."],
+ sierra:[
+ "Observamos una obra de Tigua y elegimos representar a ____. En esta máscara se reconoce por ____ y ____. [Señalen los dos rasgos.]",
+ "Imaginamos una aventura para este animal. [Narren el problema y lean el final de su leyenda.] Esta historia es creación de nuestro equipo.",
+ "Con una regla medimos ____ cm de ancho y ____ cm de alto. Trazamos esta línea central y comparamos los lados. Descubrimos que ____.",
+ "Este rasgo del animal le permite ____ en su ambiente. Lo representamos aquí, en relieve.",
+ "Nuestra referencia de Tigua fue ____. En la ficha cultural anotamos la fuente. De esa obra tomamos ____ y añadimos nuestra propia idea de ____.",
+ "Elegimos los colores ____ y ____ para destacar ____. Miren el relieve de perfil.",
+ "¿Qué detalle les ayudó a reconocer al animal? Para nosotros fue importante conservar ____."],
+ amazonia:[
+ "La uña de gato es una liana de la Amazonía. Sus espinas curvas recuerdan las uñas de un gato. En la investigación aprendimos que conservar la raíz permite que la planta vuelva a crecer.",
+ "Imaginamos cómo aparecieron esas espinas. [Muestren la ilustración y narren el inicio, el problema y el desenlace.] Inventamos ____, pero comprobamos en la guía que ____.",
+ "Para entender cuánto espacio tendría la planta, dibujamos el vivero circular de la guía. Del centro al borde hay 4 m. Multiplicamos 3,14 por 4 y por 4. El área aproximada es de 50,24 m².",
+ "Aquí aparecen las espinas y aquí la raíz. En nuestro dibujo mostramos cómo puede volver a crecer la liana si conservamos la raíz.",
+ "En un vivero comunitario se puede cuidar esta planta. Según nuestra fuente ____, la comunidad contribuye al proteger ____.",
+ "Dibujamos las espinas en primer plano para que se vea su forma curva y al fondo representamos la selva.",
+ "¿Qué parte de la planta dejarían intacta para que vuelva a crecer? La raíz. Por eso la destacamos en nuestro trabajo."],
+ islas:[
+ "En este diorama de Galápagos representamos a ____ en su hábitat. [Señalen el refugio.] Diseñamos un camino para observar al animal sin invadir ese lugar.",
+ "Preparamos una entrevista imaginaria con un guía. [Lean una pregunta y su respuesta.] Usamos esta información para decidir por dónde pasa la ruta.",
+ "En nuestro ejemplo llegan 24 visitantes y entran 6 por turno. Dividimos 24 entre 6 y necesitamos 4 turnos. [Muestren el acceso.]",
+ "Observen este rasgo de la especie. Le ayuda a ____ porque ____.",
+ "En esta señal propusimos la norma ____. Protege a ____ porque ____.",
+ "Diferenciamos el sendero del refugio con ____ para que el recorrido se entienda a primera vista.",
+ "¿Por dónde pasarían sin molestar al animal? [Recorran el sendero.] Elegimos este camino porque ____."],
+ mapa:[
+ "Este mapa conecta la Costa, la Sierra, la Amazonía y Galápagos. Cada símbolo representa un producto o servicio. [Muestren la leyenda y sigan las dos rutas.]",
+ "Le dimos voz a un producto. [Lean las cinco oraciones de su viaje mientras siguen la flecha.] Al llegar a su destino, ____.",
+ "Medimos ambas rutas sobre el mapa. Una mide ____ cm y la otra ____ cm. Restamos la menor de la mayor. La diferencia en el dibujo es de ____ cm.",
+ "En esta región encontramos ____. Una condición de su ambiente que favorece este recurso es ____.",
+ "En esta ruta, ____ produce, ____ transporta y ____ recibe. Si faltara uno de estos pasos, ____.",
+ "Para distinguir las cuatro regiones usamos estos colores y relieves. [Relacionen un símbolo con su región.]",
+ "¿Qué pasaría si se interrumpiera esta ruta? Nuestro mapa nos ayudó a comprender que ____."]
+};
+const criteriosSocial=[
+ ["Dominio del tema","Explican dos hallazgos correctos y los muestran en el producto.","Explican dos hallazgos y muestran uno.","Explican un hallazgo sin mostrarlo.","Mencionan el tema sin explicarlo."],
+ ["Integración de asignaturas","Conectan cada área elegida con una decisión y su resultado.","Muestran un aporte por área y explican parte del proceso.","Mencionan áreas con un ejemplo poco claro.","Solo enumeran las materias."],
+ ["Comunicación","Enlazan las ideas con claridad y explican los términos al público.","La secuencia se entiende con algún salto.","Hay ideas aisladas que requieren aclaración.","Resulta difícil seguir la explicación."],
+ ["Colaboración","Todos aportan y coordinan los turnos y apoyos.","Todos aportan con alguna transición confusa.","Se concentran las tareas y faltan aportes.","Los aportes se presentan sin coordinación."],
+ ["Creatividad y diálogo","Usan un recurso propio para explicar e invitan a pensar con una pregunta y una respuesta.","Muestran el recurso y plantean una pregunta relacionada.","Muestran el recurso sin explicar su utilidad.","Apenas utilizan el producto al presentar."]
+];
+function datosSocial(){
+ const p=proyectoActivo,g=p.grupos[grupoActivoIdx],plan=planEquipo(p,g);
+ const nombres=integrantesFijos(g).map((n,i)=>g.nombresHoja?.[i]||n);
+ const s=g.socializacionEC??={modalidad:p.fasesPosteriores?.socializacion?.modalidad||"Casa abierta",fecha:p.fasesPosteriores?.socializacion?.fechaPresentacion||"",textos:{},niveles:{}};
+ const clave=plan.tipo==="mascara"?"sierra":plan.tipo==="mapa"?"mapa":plan.tipo!=="maqueta"?"amazonia":plan.tema.startsWith("Costa")?"costa":"islas";
+ const frases=escenasEC[clave], areas=materiasDelProyecto(p);
+ const saludo="¡Hola! Somos el "+g.letra+". Les presentamos nuestro trabajo «"+plan.titulo+"». Trabajamos con "+new Intl.ListFormat("es").format(areas.map(nombreArea))+".";
+ const partes=[["Bienvenida",saludo],["Lo que descubrimos",frases[0]],...areas.map(a=>[nombreArea(a),frases[1+areasProyecto.indexOf(a)]])];
+ const extras=[["Una decisión","Al preparar «"+plan.titulo+"» elegimos ____ porque ____."],["Una mejora","En nuestro primer intento ____. Después cambiamos ____ y así logramos ____."],["Una fuente","Consultamos ____ para comprobar ____. Aquí se ve cómo lo usamos."]];
+ while(partes.length+1<nombres.length){
 
+   partes.push(extras.shift()||["Mi aporte","Me encargué de ____. [Muestra tu parte o un apoyo.] Esto ayudó al equipo a ____."]);
+ }
+ partes.push(["Pregunta y cierre",frases[6]+" Gracias por acompañarnos."]);
+ const turnos=nombres.map((nombre,i)=>({nombre,texto:partes.slice(Math.floor(i*partes.length/nombres.length),Math.floor((i+1)*partes.length/nombres.length)).map(([titulo,t])=>titulo+"\n"+t).join("\n\n")}));
+ return {s,g,plan,turnos};
+}
+function notaSocial(s){
+ const valores=criteriosSocial.map((_,i)=>s.niveles[i]).filter(n=>/^[0-4]$/.test(String(n)));
+ return (valores.length===5?"Calificación final":valores.length===4?"Puntaje parcial · Falta 1 criterio":"Puntaje parcial · Faltan "+(5-valores.length)+" criterios")+" · "+(valores.reduce((a,n)=>a+Number(n),0)/2).toFixed(2).replace(".",",")+" / 10";
+}
+function editarSocial(k,v,i){
+ const s=proyectoActivo.grupos[grupoActivoIdx].socializacionEC;
+ if(i===undefined)s[k]=v;else s[k][i]=v;
+ if(k==="niveles")document.getElementById("totalSocial").textContent=notaSocial(s);
+ if(k==="modalidad")document.getElementById("pistaSocial").textContent=pistaSocial(v);
+ programarAutoguardado();
+}
+function pistaSocial(m){
+ return /video|grabaci|audio/i.test(m)?"Graben por turnos. Acerquen el producto a la cámara o descríbanlo en audio. Hagan una pausa tras la pregunta y graben también la respuesta.":"Muestren el producto durante cada intervención. Al final, den tiempo al público para responder y compartan la respuesta del equipo.";
+}
+function vistaSocial(modo="web"){
+ const {s,g,plan,turnos}=datosSocial(),e=escaparHtml,web=modo==="web";
+ const cabecera=`<h3>${web?"Fase 3 · Socialización":modo==="guion"?"Guion del equipo":"Rúbrica grupal de Socialización"} · ${e(g.letra)}</h3><p><b>${e(plan.titulo)}</b> · ${e(proyectoActivo.nombre)}</p>`;
+ const pista=`<p id="pistaSocial">${pistaSocial(s.modalidad)}</p>`;
+ const guion=`${pista}<p>Completen los espacios con su trabajo real. Las instrucciones entre corchetes se realizan en silencio. Comprueben sus medidas antes de ensayar. Pueden usar imágenes, señas, tarjetas o voz grabada.</p>`+
+ turnos.map(({nombre,texto},i)=>{
+    const t=s.textos[i]??texto;
+    return web?`<label class="field-label">Turno ${i+1} · ${e(nombre)}<textarea rows="${Math.max(5,Math.ceil(t.length/65)+2)}" oninput="editarSocial('textos',this.value,${i})">${e(t)}</textarea></label>`:
+    `<div class="sec-box no-break"><b>Turno ${i+1} · ${e(nombre)}</b><div class="text-block" style="overflow-wrap:anywhere">${e(t)}</div></div>`;
+ }).join("")+`<p>□ Participamos todos.　□ Mostramos el producto y explicamos cada materia.　□ Ensayamos la pregunta final.</p>`;
+ const opciones=["Casa abierta","Video grabado","Exposición en clase","Grabación de audio","Galería"];
+ if(!opciones.includes(s.modalidad)) opciones.push(s.modalidad);
+ const rubrica=`<p>Una sola nota por equipo. Cada criterio vale 2 puntos. Se aceptan distintas formas de comunicación. El uso de apoyos no reduce la nota.</p>
+ <div class="tabla-dev"><table class="rubric-table"><thead><tr><th>Criterio</th><th>4 · Destacado</th><th>3 · Logrado</th><th>2 · En proceso</th><th>1 · Inicial</th><th>Nivel</th></tr></thead><tbody>${criteriosSocial.map(([titulo,...niveles],i)=>{
+ const v=s.niveles[i]??"";
+ return `<tr><th scope="row">${titulo}</th>${niveles.map(x=>"<td>"+x+"</td>").join("")}<td>${web?`<select aria-label="${titulo}" onchange="editarSocial('niveles',this.value,${i})"><option value="">Pendiente</option>${[4,3,2,1,0].map(n=>'<option '+(String(n)===String(v)?'selected':'')+' value="'+n+'">'+n+'</option>').join("")}</select>`:v===""?"Pendiente":Number(v)+" / 4"}</td></tr>`;
+ }).join("")}</tbody></table></div>
+ <p>El nivel 0 indica que se comprobó la ausencia de evidencia. Dejen pendiente lo que aún no se evaluó. Sumen los cinco niveles y dividan entre dos.</p>
+ <div class="grade-box no-break"><strong id="totalSocial" aria-live="polite">${notaSocial(s)}</strong></div>
+ ${[["evidencia","Evidencia observada y fortaleza del equipo"],["mejora","¿Qué mejorarían en su próxima presentación?"]].map(([k,t])=>web?`<label class="field-label">${t}<textarea rows="2" oninput="editarSocial('${k}',this.value)">${e(s[k])}</textarea></label>`:`<div class="text-block"><b>${t}</b> · ${e(s[k])||"____________________________________"}</div>`).join("")}`;
+ if(!web)return cabecera+`<p>${e(s.modalidad)} · ${e(s.fecha)||"Fecha __________________"}</p>`+(modo==="guion"?guion:rubrica);
+ const anterior=proyectoActivo.fasesPosteriores?.socializacion?.reflexionFinal;
+ return `<section class="panel desarrollo">${cabecera}
+ <div class="campos-equipo"><label>Modalidad<select onchange="editarSocial('modalidad',this.value)">${opciones.map(m=>'<option '+(m===s.modalidad?'selected':'')+'>'+e(m)+'</option>').join("")}</select></label><label>Fecha prevista<input value="${e(s.fecha)}" placeholder="Día, mes y año" oninput="editarSocial('fecha',this.value)"></label></div>
+ <details open><summary>1. Guion editable · ${turnos.length} integrantes</summary>${turnos.length?guion+'<button class="btn btn-primary" onclick="imprimirSocial(0)">Imprimir o guardar guion en PDF</button>':'<p>Completa la lista de integrantes en Investigación para distribuir los turnos.</p>'}</details>
+ <details><summary>2. Rúbrica grupal · Sobre 10 puntos</summary>${rubrica}<button class="btn btn-primary" onclick="imprimirSocial(1)">Imprimir o guardar rúbrica en PDF</button></details>
+ ${anterior?'<details><summary>Reflexión anterior del proyecto</summary><p>'+e(anterior)+'</p></details>':""}
+ <div class="dev-acciones"><button class="btn btn-outline" onclick="cambiarPestanaProyecto('fases')">Volver a Desarrollo</button><button class="btn btn-primary" onclick="cambiarFaseActualProyecto('Socialización')">Guardar y marcar Socialización como fase actual</button></div></section>`;
+}
+function imprimirSocial(rubrica){
+ abrirVentanaImpresionLista(rubrica?"Rúbrica de Socialización":"Guion de Socialización",vistaSocial(rubrica?"rubrica":"guion"),!!rubrica);
+}
 async function cambiarFaseActualProyecto(nuevaFase) {
     proyectoActivo.faseActual = nuevaFase;
     document.getElementById("activoFaseBadge").textContent = `Fase actual: ${nuevaFase}`;
