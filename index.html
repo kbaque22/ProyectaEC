@@ -962,8 +962,8 @@ function renderizarFormularioGruposWizard() {
             <h4>${g.letra} — ${g.enfoque} (${g.tema})</h4>
             <div class="form-grid">
                 <div class="form-group" style="margin:0;">
-                    <label class="field-label">Integrantes del equipo · Escribe la cantidad o los nombres separados por comas.</label>
-                    <input type="text" id="wizGrpInt_${idx}" value="${escaparHtml(g.integrantes)}" placeholder="Ej. 5 o Ana, Luis, Carlos, Sofía, Eva">
+                    <label class="field-label">Integrantes del equipo · Escribe la cantidad o los nombres separados por comas o saltos de línea.</label>
+                    <textarea rows="2" id="wizGrpInt_${idx}" aria-label="Integrantes" placeholder="Escribe 5 o un nombre por línea" oninput="this.nextElementSibling.textContent=listaInicial(this.value).length+' integrantes'">${escaparHtml(g.integrantes)}</textarea><small>${listaInicial(g.integrantes).length} integrantes</small>
                 </div>
                 <div class="form-group" style="margin:0;">
                     <label class="field-label">Roles asignados:</label>
@@ -1895,23 +1895,22 @@ function tareasPorArea(p,g) {
     }));
 }
 const funcionesProducto = {
-    mascara: ["Trazo el perfil del animal y marco los detalles de la máscara.", "Armo la base de papel y compruebo que mantenga la forma.", "Pinto los rasgos y reviso los acabados."],
-    maqueta: ["Dibujo el plano y distribuyo las piezas.", "Construyo y fijo los elementos sobre la base.", "Rotulo las partes y compruebo su ubicación."],
-    poema: ["Propongo imágenes y palabras clave.", "Compongo versos relacionados con los hallazgos.", "Reviso las estrofas y preparo la versión final."],
-    cancion: ["Escribo el estribillo y una estrofa.", "Propongo el ritmo y marco las entradas.", "Organizo el ensayo y reviso que se entienda la letra."],
-    mapa: ["Trazo el contorno y localizo los puntos clave.", "Construyo el relieve y las conexiones.", "Diseño y compruebo la leyenda."],
-    herbario: ["Organizo las fichas por especie.", "Ilustro los rasgos de cada planta.", "Reviso nombres, etiquetas e índice."],
-    otro: ["Dibujo el boceto.", "Elaboro la primera versión.", "Verifico los detalles y preparo la entrega."]
+ mascara:[["Investigación","Investigo los motivos de Tigua y explico el que elegimos."],["Medidas y dibujo","Mido el ancho y el alto de la base y trazo la plantilla."],["Modelado","Construyo la base y doy relieve a los rasgos del personaje."],["Pintura y texto","Pinto los detalles y escribo qué representa la máscara."]],
+ maqueta:[["Investigación","Verifico con las fuentes qué partes debemos representar."],["Plano y medidas","Mido la base y dibujo dónde irá cada pieza."],["Construcción","Armo y fijo las piezas siguiendo el plano."],["Redacción","Escribo los rótulos y preparo el texto que explica el modelo."]],
+ poema:[["Inspiración","Leo poemas de autores reconocidos y anoto recursos sin copiar versos."],["Escritura","Transformo los hallazgos en versos originales con el equipo."],["Ritmo y lectura","Leo las estrofas en voz alta y propongo pausas y cambios."],["Edición","Reviso imágenes, ortografía y orden de los versos."]],
+ cancion:[["Investigación","Elijo datos que apoyen el mensaje de la canción."],["Letra","Escribo las estrofas y el estribillo con ideas del grupo."],["Ritmo","Propongo un pulso y marco las entradas de cada voz."],["Ensayo","Dirijo una prueba y reviso que se entienda la letra."]],
+ mapa:[["Investigación","Contrasto ubicaciones y nombres en las fuentes."],["Cartografía","Mido la base y trazo los contornos del mapa."],["Relieve","Modelo las alturas y ubico las conexiones."],["Rotulación","Escribo la leyenda y compruebo cada símbolo."]],
+ herbario:[["Investigación","Compruebo las especies y registro mis fuentes."],["Ilustración","Dibujo los rasgos distintivos de cada planta."],["Redacción","Escribo las fichas y las relaciono con el entorno."],["Edición","Ordeno las láminas y preparo el índice."]],
+ otro:[["Investigación","Verifico los datos que usaremos."],["Diseño","Propongo un boceto y organizo los recursos."],["Elaboración","Creo la primera versión con el equipo."],["Comunicación","Redacto la explicación y compruebo que se entienda."]]
 };
-function rolesDelProducto(tipo) {
-    const [a,b,c]=funcionesProducto[tipo];
-    return [["Coordinación","Distribuyo las tareas y verifico los acuerdos y plazos."],["Diseño",a],["Elaboración",b],["Revisión y acabado",c],["Materiales","Organizo los recursos compartidos y compruebo qué falta."],["Verificación","Compruebo que el producto refleje lo investigado."]];
+function rolesDelProducto(tipo){
+ return [["Coordinación","Acuerdo tareas y plazos con todos y reviso los avances."],...funcionesProducto[tipo]];
 }
 function listaInicial(valor) {
     const texto = String(valor || "").trim();
     if (/^\d{3,}$/.test(texto)) return [];
     if (/^\d{1,2}$/.test(texto)) return Array.from({length:Number(texto)},(_,i)=>"Integrante "+(i+1));
-    return texto.split(/[,;\n]/).map(n=>n.trim()).filter(Boolean);
+    return texto.split(/[,;\n|]+/).map(n=>n.trim()).filter(Boolean);
 }
 function integrantesFijos(g) {
     const lista=listaInicial(g.integrantes);
@@ -1932,11 +1931,14 @@ const criteriosDeProducto = {
 function criteriosDesarrollo(tipo) {
     return [
         [2,"Uso de la investigación","Dos o más hallazgos verificables orientan decisiones concretas del producto.","Relacionan un hallazgo verificable con una decisión del producto.","Mencionan información pertinente sin mostrar cómo la usaron.","La relación con lo investigado resulta confusa."],
-        [2,"Aportes de las áreas elegidas","Se reconocen aportes correctos de todas las áreas indicadas y su relación con el producto.","Aparecen todas las áreas indicadas con una imprecisión menor.","Se desarrollan parcialmente los aportes previstos en la ficha.","Se mencionan las áreas sin aplicar sus contenidos."],
+        [1,"Aportes de las áreas elegidas","Se reconocen aportes correctos de todas las áreas indicadas y su relación con el producto.","Aparecen todas las áreas indicadas con una imprecisión menor.","Se desarrollan parcialmente los aportes previstos en la ficha.","Se mencionan las áreas sin aplicar sus contenidos."],
         [2,...criteriosDeProducto[tipo]],
         [1,"Revisión del producto","Comparan el borrador con el resultado y justifican una mejora concreta.","Muestran una mejora visible y explican qué cambiaron.","Detectan un aspecto por mejorar, pero el cambio es parcial.","Entregan una primera versión sin revisar el problema detectado."],
-        [2,"Responsabilidad individual","Realiza la parte acordada en la ficha y explica su contribución con evidencia.","Realiza lo esencial de su tarea y reconoce su aporte.","Entrega parte de lo acordado y deja una tarea pendiente.","Inicia su tarea sin concretar el aporte previsto."],
-        [1,"Compromiso y colaboración","Cumple el acuerdo original o renegociado, coordina con el equipo y apoya la entrega.","Cumple su acuerdo y comunica su avance al grupo.","Cumple parcialmente y comunica tarde los pendientes.","Su participación es puntual y deja acuerdos sin atender."]
+        [1,"Responsabilidad individual","Realiza la parte acordada en la ficha y explica su contribución con evidencia.","Realiza lo esencial de su tarea y reconoce su aporte.","Entrega parte de lo acordado y deja una tarea pendiente.","Inicia su tarea sin concretar el aporte previsto."],
+        [1,"Compromiso y colaboración","Cumple el acuerdo original o renegociado, coordina con el equipo y apoya la entrega.","Cumple su acuerdo y comunica su avance al grupo.","Cumple parcialmente y comunica tarde los pendientes.","Su participación es puntual y deja acuerdos sin atender."],
+        [1,"Creatividad","Transforman un hallazgo en una solución propia y justifican su elección.","Incorporan una idea propia relacionada con el tema.","Introducen un cambio que apenas se relaciona con el tema.","Reproducen un ejemplo sin adaptarlo al propósito."],
+        [1,"Comunicación","Explica su aporte con un ejemplo y responde a una pregunta mediante palabras, dibujos o apoyos.","Explica su aporte y su relación con el producto.","Describe una tarea sin aclarar cómo contribuye al producto.","Menciona su rol sin describir su aporte."]
+
     ];
 }
 function registroDesarrollo(ficha) {
@@ -1945,7 +1947,7 @@ function registroDesarrollo(ficha) {
 function notaDesarrollo(tipo,r,i) {
     let total=0;
     for(const [j,[peso]] of criteriosDesarrollo(tipo).entries()){
-        const nivel=(j<4?r.grupo:r.individuales[i])?.[j];
+        const nivel=((j<4||j===6)?r.grupo:r.individuales[i])?.[j];
         if(!["0","1","2","3","4"].includes(nivel)) return "Pendiente";
         total+=peso*Number(nivel)/4;
     }
@@ -1959,13 +1961,23 @@ function registrarValorDesarrollo(i,k,v) {
     integrantesFijos(proyectoActivo.grupos[grupoActivoIdx]).forEach((_,n)=>{
         const el=document.getElementById("notaDev"+n);
         if(el) el.textContent=notaDesarrollo(d.tipo,r,n);
+        const resumen=document.getElementById("resumenDev"+n);
+        if(resumen) resumen.textContent=notaDesarrollo(d.tipo,r,n);
     });
+    programarAutoguardado();
+}
+function identificarEnHoja(i,nombre){
+    const g=proyectoActivo.grupos[grupoActivoIdx];
+    (g.nombresHoja??={})[i]=nombre.trim();
+    const etiqueta=(i+1)+". "+(nombre.trim()||integrantesFijos(g)[i]);
+    document.getElementById("resumenDev"+i).previousElementSibling.textContent=etiqueta;
+    document.getElementById("personaDev"+i).textContent=etiqueta;
     programarAutoguardado();
 }
 function rubricaDesarrollo(imprimir=false, alumno=null) {
     const p=proyectoActivo,g=p.grupos[grupoActivoIdx],e=escaparHtml;
     const {d,ficha,formato}=datosDesarrollo(g),r=registroDesarrollo(ficha);
-    const nombres=integrantesFijos(g),criterios=criteriosDesarrollo(d.tipo);
+    const nombres=integrantesFijos(g).map((n,i)=>g.nombresHoja?.[i]||n),criterios=criteriosDesarrollo(d.tipo);
     const estados=["Sin evidencia","Inicial","En proceso","Logrado","Logrado con profundidad"];
     const entrada=(i,k,label,valor)=>imprimir
         ? `<p style="white-space:pre-wrap;overflow-wrap:anywhere"><b>${label}</b> · ${e(valor)||"__________________________"}</p>`
@@ -1975,19 +1987,20 @@ function rubricaDesarrollo(imprimir=false, alumno=null) {
         if(imprimir) return estados[v] ? v+" · "+estados[v] : "Pendiente";
         return `<select aria-label="${e(criterios[j][1])}" onchange="registrarValorDesarrollo(${i},${j},this.value)"><option value="">Pendiente</option>${[4,3,2,1,0].map(n=>`<option value="${n}" ${String(n)===v?"selected":""}>${n} · ${estados[n]}</option>`).join("")}</select>`;
     }
-    const matriz=criterios.map(([peso,t,...niveles],j)=>`<tr><th scope="row">${t} · ${peso} pt${peso===1?"":"s"}</th>${niveles.map(n=>`<td>${n}</td>`).join("")}<td>${j<4?nivel(j,-1):imprimir?nivel(j,alumno):"Por integrante"}</td></tr>`).join("");
-    const personas=nombres.map((nombre,i)=>{
-        if(imprimir && alumno!==i) return "";
-        const a=r.individuales[i]||{};
-        return `<fieldset class="no-break"><legend>${e(nombre)} · <strong id="notaDev${i}">${notaDesarrollo(d.tipo,r,i)}</strong></legend>
-        ${entrada(i,"acuerdo","Rol, compromiso de la hoja y evidencia observada",a.acuerdo)}
-        ${imprimir?"":`<div class="campos-equipo"><label>Responsabilidad individual · 2 pts${nivel(4,i)}</label><label>Compromiso y colaboración · 1 pt${nivel(5,i)}</label></div>`}
-        ${entrada(i,"retro","Fortaleza y siguiente paso",a.retro)}
-        ${imprimir?"":`<button class="btn btn-outline" onclick="imprimirEvaluacionDesarrollo(${i})">Imprimir rúbrica individual</button>`}</fieldset>`;
-    }).join("");
+    const filaCriterio=([peso,t,...niveles],j)=>`<tr><th scope="row">${t} · ${peso} pt${peso===1?"":"s"}</th>${niveles.map(n=>`<td>${n}</td>`).join("")}<td>${(j<4||j===6)?nivel(j,-1):imprimir?nivel(j,alumno):"Por integrante"}</td></tr>`;
+    const matriz=[0,1,2,3,6,4,5,7].map(j=>filaCriterio(criterios[j],j)).join("");
+    const resumen=imprimir?"":nombres.map((n,i)=>`<tr><th scope="row">${i+1}. ${e(n)}</th><td id="resumenDev${i}">${notaDesarrollo(d.tipo,r,i)}</td></tr>`).join("");
+    const detalle=(i,a)=>entrada(i,"acuerdo","Rol, compromiso de la hoja y evidencia observada",a.acuerdo)+entrada(i,"retro","Fortaleza y siguiente paso",a.retro);
+    const personas=imprimir
+      ? '<h3>'+e(nombres[alumno])+' · '+notaDesarrollo(d.tipo,r,alumno)+'</h3>'+detalle(alumno,r.individuales[alumno]||{})
+      : '<h3>Calificación individual · '+nombres.length+' integrantes</h3><table class="rubric-table"><thead><tr><th>Estudiante</th><th>Nota final</th></tr></thead><tbody>'+resumen+'</tbody></table><p>Valora cada aporte sobre 1 punto. Abre el registro de cada estudiante para anotar sus compromisos e imprimir su rúbrica.</p>'+
+      nombres.map((nombre,i)=>`<fieldset style="min-width:0"><legend><span id="personaDev${i}">${i+1}. ${e(nombre)}</span> · <strong id="notaDev${i}">${notaDesarrollo(d.tipo,r,i)}</strong></legend>
+        ${/^Integrante \d+$/.test(integrantesFijos(g)[i])?`<label>Nombre de la ficha (opcional)<input value="${e(g.nombresHoja?.[i]||"")}" oninput="identificarEnHoja(${i},this.value)"></label>`:""}<div class="campos-equipo">${[4,5,7].map(k=>'<label>'+criterios[k][1]+nivel(k,i)+'</label>').join("")}</div>
+        <details><summary>Registro e impresión · Integrante ${i+1}</summary>${detalle(i,r.individuales[i]||{})}
+        <button class="btn btn-outline" onclick="imprimirEvaluacionDesarrollo(${i})">Imprimir rúbrica individual</button></details></fieldset>`).join("");
     return `<h3>Rúbrica de Desarrollo · ${formato[0]}</h3>
     <p>${e(p.nombre)} · ${e(g.letra)} · ${materiasDelProyecto(p).map(nombreArea).join(" · ")}</p>
-    <p>El producto aporta 7 puntos comunes. Los 3 puntos individuales se valoran con la ficha firmada y el trabajo observado. Los apoyos y el costo de los materiales no afectan la nota.</p>
+    <p>Si tienes una evaluación anterior, revisa los pesos y completa Creatividad y Comunicación. El producto aporta 7 puntos comunes. Los 3 puntos individuales se valoran con la ficha firmada y el trabajo observado. Los apoyos y el costo de los materiales no afectan la nota.</p>
     ${entrada(-2,"requisitos","Producto acordado y requisitos según la ficha",r.requisitos)}
     <div class="tabla-dev"><table class="rubric-table"><thead><tr><th>Criterio</th><th>4 · Profundidad</th><th>3 · Logrado</th><th>2 · En proceso</th><th>1 · Inicial</th><th>Nivel</th></tr></thead><tbody>${matriz}</tbody></table></div>
     <p>Usa 0 solo cuando hayas comprobado que no hay evidencia. Un criterio pendiente deja la nota abierta.</p>
@@ -2005,6 +2018,7 @@ function fichaDesarrollo(imprimir=false) {
 
     const tareas=tareasPorArea(p,g);
     const roles=rolesDelProducto(d.tipo);
+    if(d.tipo==="maqueta" && /Costa|Litoral/i.test(g.enfoque) && p.materias.includes("Lengua y Literatura")) roles[4][1]="Escribo los rótulos y organizo los versos sobre el estuario.";
     const region=propuestasRegion.find(([patron])=>patron.test(g.enfoque));
     const tema=region?.[1] || g.enfoque;
     const pasos=[...formato.slice(2),"Incorpora una mejora y prepara la versión final."];
@@ -2021,27 +2035,38 @@ function fichaDesarrollo(imprimir=false) {
     const lista=pasos.map((paso,i)=>imprimir ? `<div>[ &nbsp; ] ${paso}</div>` :
         `<label class="paso"><input type="checkbox" ${ficha["paso"+i]?"checked":""} onchange="editarDesarrollo('paso${i}',this.checked)"> ${paso}</label>`).join("");
     if (imprimir) {
-        const respuesta=(label,alto=12)=>`<div class="no-break"><strong>${label}</strong><div style="border-bottom:1px solid;white-space:pre-wrap;overflow-wrap:anywhere;min-height:${alto}mm"></div></div>`;
-        const cabecera=`<div class="doc-header"><h1>ProyectaEC · Desarrollo · ${e(g.letra)}</h1>${e(p.nombre)} · ${e(p.grado)} EGB · ${e(tema)}<br>Formato principal · ${formato[0]} &nbsp; Fecha __________________</div>`;
-        let fichas="";
-        integrantes.forEach((_,i)=>{
-            if(i%2===0) fichas+=`<div style="break-before:page">${cabecera}<strong>Mis compromisos</strong> · Elijan un rol. Cada integrante completa y firma su recuadro.</div>`;
-            fichas+=`<div class="no-break" style="border:1px solid;margin-top:6mm;padding:4mm"><b>Integrante ${i+1}</b>
-            ${camposEquipo.map(([k,t])=>`<div style="min-height:${['pieza','tarea','aporte'].includes(k)?16:10}mm;overflow-wrap:anywhere;border-bottom:1px solid"><strong>${t}</strong> &nbsp; </div>`).join("")}
-            <div style="padding-top:3mm">Firma __________________________ &nbsp; [ &nbsp; ] Cumplí mi compromiso</div></div>`;
-        });
-        return cabecera+`<strong>¿Qué vamos a crear?</strong><ul>${propuestas}</ul>
-            ${respuesta("Nombre del producto",8)}
-            ${respuesta("¿Qué descubrimos y cómo lo mostraremos?",20)}
-            ${respuesta("Materiales, cantidades y recursos compartidos")}
-            ${respuesta("Boceto o borrador y fechas de trabajo",38)}
-            <div class="no-break"><p><strong>Pasos para revisar en equipo</strong></p>${lista}${ayuda?`<p>${ayuda}</p>`:""}</div>
-            ${respuesta("¿Qué mejoramos después de revisar el producto?")}
-            <div style="break-before:page">${cabecera}<strong>Roles para ${formato[0].toLowerCase()}</strong><ul>${sugerencias}</ul>
-            <p>Compartan o combinen roles según el tamaño del equipo. Cada persona elige también una parte del producto. Pueden aportar tiempo, trabajo o materiales reutilizados.</p>
-            ${ejemplo?`<p><em>Ejemplo · ${ejemplo}</em></p>`:""}
-            ${respuesta("Acuerdos del equipo",22)}
-            ${respuesta("Dibuja o amplía aquí el diseño del producto.",62)}</div>`+fichas;
+        const titulo=d.tipo==="maqueta" && /Costa|Litoral/i.test(g.enfoque)?"Nuestra maqueta del criadero de camarones":formato[0]+" · "+e(tema);
+        const linea=n=>'<div class="renglon"></div>'.repeat(n);
+        const paginas=[];
+        const cab=t=>`<header><b>PROYECTAEC · FASE 2</b><b>DESARROLLO</b></header><h2>${t}</h2><div>${e(tema)} · ${e(p.grado)} EGB · ${e(g.letra)} · Fecha ________________</div>`;
+        paginas.push(cab(titulo)+`
+        <div>${tareas.map(x=>'<div><b>'+x.area+'</b> · '+x.tarea+'</div>').join("")}</div>
+        <div class="renglon"><b>Nombre de nuestra creación</b></div>
+        <div><b>¿Qué dos hallazgos de la investigación mostraremos y cómo?</b>${linea(3)}</div>
+        <div><b>Boceto o borrador</b> · ${formato[2]}<div style="height:${tareas.length>3?26:49}mm;border:1px solid;margin-top:2mm"></div></div>
+        <div><b>Materiales disponibles, cantidades y fechas de trabajo</b>${linea(2)}</div>
+        <div><b>Revisamos antes de entregar</b>${formato.slice(3).map(t=>'<div>□ '+t+'</div>').join("")}
+        <div>□ Comprobamos los aportes de cada asignatura y la participación de todos.</div>${ayuda?'<i>'+ayuda+'</i>':''}</div>
+        <div><b>¿Qué mejoramos después de revisar la primera versión?</b>${linea(2)}</div>`);
+        const cuadro=i=>`<div class="acuerdo"><b>Integrante ${i+1}</b>　Mi nombre ________________________ Mi rol __________________
+        <div class="renglon">¿Qué parte elaboraré?</div><div class="renglon">¿Qué haré por mi equipo?</div>
+        <div class="renglon">¿Cómo lo haré?</div><div class="renglon">¿Qué traeré o aportaré?</div>
+        <div class="renglon">¿Para cuándo me comprometo?</div><div style="margin-top:4mm">Firma ________________________　　 □ Cumplí mi compromiso</div></div>`;
+        const tabla=`<div>Elijan sus roles. Pueden compartirlos o combinar funciones. Pueden aportar tiempo, trabajo o materiales reutilizados.
+        <table><thead><tr><th>Rol</th><th>¿Qué haré?</th><th>Nombre o firma</th></tr></thead><tbody>${roles.map(([r,t])=>'<tr><td>'+r+'</td><td>'+t+'</td><td></td></tr>').join("")}</tbody></table>
+        <div class="renglon"><b>Acuerdo del equipo</b></div></div>`;
+        for(let i=0;i<integrantes.length;i+=i===0?2:3){
+            paginas.push(cab("Acuerdos y compromisos individuales")+(i===0?tabla:"")+integrantes.slice(i,i+(i===0?2:3)).map((_,j)=>cuadro(i+j)).join(""));
+        }
+        return `<style>
+        .hoja{line-height:1.12;min-height:263mm;display:flex;flex-direction:column;justify-content:space-between;gap:2mm;overflow-wrap:anywhere}
+        .hoja+.hoja{break-before:page}.hoja h2{font-size:15pt;margin:0}
+        .hoja header,.hoja footer{display:flex;justify-content:space-between}
+        .hoja header{border-bottom:1px solid;padding-bottom:2mm}.hoja footer{border-top:1px solid;padding-top:2mm}
+        .hoja table{margin-top:2mm;border-collapse:collapse;width:100%}.hoja td,.hoja th{border:1px solid;padding:1mm;text-align:left}
+        .hoja th:last-child{width:24%}.hoja .renglon{min-height:8mm;border-bottom:1px solid #777;padding-top:2mm}
+        .hoja .acuerdo{padding:3mm;border:1px solid;break-inside:avoid}.hoja .acuerdo .renglon{min-height:8.5mm}
+        </style>`+paginas.map((html,i)=>'<section class="hoja">'+html+'<footer><i>Aprender hoy para proyectar mañana</i><b>'+(i+1)+' / '+paginas.length+'</b></footer></section>').join("");
     }
     const campo=(k,label,comun=false)=>`<label class="field-label">${label}<textarea rows="2" oninput="editarDesarrollo('${k}',this.value,${comun})">${e((comun?d:ficha)[k])}</textarea></label>`;
     return `<section class="panel desarrollo">
@@ -2055,7 +2080,7 @@ function fichaDesarrollo(imprimir=false) {
     <label class="field-label">Formato principal<select id="tipoProducto" onchange="elegirProducto(this.value)">${Object.entries(formatosDesarrollo).map(([k,v])=>`<option value="${k}" ${d.tipo===k?"selected":""}>${v[0]}</option>`).join("")}</select></label>
     <p><strong>${integrantes.length} integrantes de Investigación</strong> · La hoja se completa a mano. Cada estudiante escribe su nombre, rol y compromiso en un recuadro.</p>
     ${integrantes.length?'<button class="btn btn-primary" onclick="imprimirDesarrollo()">Imprimir o guardar ficha en blanco</button>':'<p>Falta el número de integrantes. Completa la lista en Guías de investigación.</p>'}
-    <details><summary>Consultar roles sugeridos para este producto</summary><ul>${sugerencias}</ul>${ejemplo?`<p>${ejemplo}</p>`:""}</details>
+    <details><summary>Ver los roles incluidos en la ficha</summary><ul>${sugerencias}</ul>${ejemplo?`<p>${ejemplo}</p>`:""}</details>
     ${ficha.compromisos?.length?`<details><summary>Consultar registros anteriores de esta ficha</summary>${ficha.compromisos.map(f=>`<p>${camposEquipo.map(([k])=>e(f[k])).filter(Boolean).join(" · ")}</p>`).join("")}</details>`:""}
     ${d.hallazgos||ficha.plan||d.roles?`<details><summary>Planificación anterior</summary><p>${[ficha.nombre,d.hallazgos,ficha.materiales,ficha.plan,d.roles].map(e).join(" · ")}</p></details>`:""}
     <details><summary>2. Registrar avances del equipo</summary>${ayuda?`<p>${ayuda}</p>`:""}${lista}
