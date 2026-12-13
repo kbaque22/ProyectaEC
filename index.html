@@ -1748,6 +1748,53 @@ async function enviarEvaluacionPorCorreo() {
     // ============================================================================
 // 6. AVANCE NO DESTRUCTIVO A FASES 2 Y 3 (DESARROLLO Y SOCIALIZACIÓN)
 // ============================================================================
+// Propuestas complementarias de Ecuador en acción, filtradas por las asignaturas del proyecto.
+const propuestasRegion = [
+    [/Costa|Litoral/i, "Costa · El camarón", [
+        "Poema colectivo «El guardián del estuario». Incluyan la vida de los pescadores y el papel del camarón en su comunidad.",
+        "Maqueta del criadero. Anoten las medidas, calculen el área total y expliquen el procedimiento con sus unidades.",
+        "Modelo del ciclo de vida del camarón. Ordenen las etapas y rotulen un rasgo de cada una.",
+        "Mapa de las zonas camaroneras. Añadan una breve secuencia histórica con fuentes.",
+        "Diseñen la escenografía del estuario y una leyenda visual para interpretar la maqueta."
+    ]],
+    [/Sierra|Interandina/i, "Sierra · Máscaras de Tigua", [
+        "Escriban una leyenda original inspirada en el animal o personaje de la máscara. Distingan su creación de los relatos tradicionales.",
+        "Registren tamaños, materiales, costos y tiempos en una tabla. Calculen la media de una sola magnitud comparable.",
+        "Preparen un muestrario de tintes vegetales de uso escolar y comparen los colores sobre el mismo papel.",
+        "Elaboren una ficha cultural sobre Tigua e indiquen la fuente del significado de los motivos.",
+        "Boceten y elaboren pequeñas máscaras de papel inspiradas en Tigua para la exposición."
+    ]],
+    [/Amaz/i, "Amazonía · Uña de gato", [
+        "Escriban un relato o ensayo breve sobre una creencia documentada e identifiquen la comunidad y la fuente.",
+        "Representen datos de producción o exportación como porcentajes y fracciones decimales. Indiquen el total de referencia.",
+        "Construyan una maqueta del hábitat o ciclo de vida de la uña de gato con suelo, clima y organismos asociados.",
+        "Preparen una ficha sobre el uso tradicional de la planta y su comercio en las comunidades investigadas.",
+        "Ilustren el hábitat por planos y señalen la planta con una leyenda."
+    ]],
+    [/Galápagos|Insular/i, "Galápagos · Volcán Sierra Negra", [
+        "Escriban una entrevista simulada a un científico y a un habitante de las islas. Distingan las voces y verifiquen los datos.",
+        "Ordenen las fechas verificadas de erupciones y calculen intervalos entre ellas en una línea de tiempo a escala.",
+        "Modelen el volcán Sierra Negra, identifiquen la caldera y representen un cambio del paisaje documentado.",
+        "Construyan una línea de tiempo de erupciones con fechas, breves descripciones y fuentes.",
+        "Diseñen una maqueta en relieve del volcán y usen texturas para distinguir sus partes."
+    ]]
+];
+function productosRegionales(p, g, d, imprimir) {
+    const region = propuestasRegion.find(([patron]) => patron.test(g.enfoque));
+    if (!region) return "";
+    const areas = ["Lengua y Literatura","Matemática","Ciencias Naturales","Ciencias Sociales","Educación Cultural y Artística"];
+    const opciones = areas.map((area, i) => {
+        if (!p.materias.includes(area)) return "";
+        const clave = "incluir" + i;
+        const texto = `<strong>${area === "Ciencias Sociales" ? "Estudios Sociales" : area}</strong> · ${region[2][i]}`;
+        if (imprimir) return d[clave] ? `<li>${texto}</li>` : "";
+        return `<label class="paso"><input type="checkbox" ${d[clave] ? "checked" : ""} onchange="editarDesarrollo('${clave}',this.checked,true)"> ${texto}</label>`;
+    }).join("");
+    if (!opciones) return "";
+    return imprimir ? `<h4>${region[1]}</h4><ul>${opciones}</ul>` :
+        `<details open><summary>${region[1]} · Ideas para el equipo</summary>
+        <p>Marca una o varias propuestas para incluirlas en la ficha. Pueden integrarse en una misma creación. Elige abajo el formato principal para ver sus pasos.</p>${opciones}</details>`;
+}
 const formatosDesarrollo = {
     maqueta: ["Maqueta o diorama", "Cartón reutilizado, regla, papel, colores y pegamento",
         "Dibuja el plano y rotula las partes que representan los hallazgos.",
@@ -1837,7 +1884,8 @@ function fichaDesarrollo(imprimir = false) {
         <p>Recomendaciones · ${e(g.evaluacion.observaciones || "Aún sin registrar")}</p>
         <button class="btn btn-outline" onclick="cambiarPestanaProyecto('guias')">Ver guías de investigación</button></details>`}
         <h4>1. ¿Qué vamos a crear?</h4>
-        ${imprimir ? `<p>${formato[0]}</p>` : `<label class="field-label">Tipo de producto
+        ${productosRegionales(p,g,d,imprimir)}
+        ${imprimir ? `<p>${formato[0]}</p>` : `<label class="field-label">Formato principal
         <select id="tipoProducto" onchange="elegirProducto(this.value)">${Object.entries(formatosDesarrollo).map(([k,v])=>`<option value="${k}" ${d.tipo===k?"selected":""}>${v[0]}</option>`).join("")}</select></label>`}
         ${campo("nombre","Nombre del producto","Escribe un título para la creación del equipo")}
         ${campo("hallazgos","¿Qué descubrimos y cómo lo mostraremos?","Relaciona dos hallazgos con partes del producto.",true)}
