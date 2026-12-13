@@ -1067,7 +1067,7 @@ async function finalizarYGenerarProyecto() {
                 letra: cfg.letra,
                 enfoque: cfg.enfoque,
                 tema: cfg.tema,
-                productoFinal: cfg.productoFinal,
+                productoFinal: planEquipo(draftWizard,cfg).titulo,
                 integrantes: cfg.integrantes,
                 roles: cfg.roles,
                 apoyoTipo: cfg.apoyoTipo,
@@ -1457,7 +1457,7 @@ function renderizarPestanaGuias() {
         <div class="panel">
             <div class="banner-info">
                 <strong>Fase de Investigación:</strong> Organizada en cuatro sesiones de hasta 50 minutos.<br>
-                <strong>Producto que prepara ${escaparHtml(g.letra)} para Desarrollo:</strong> ${escaparHtml(g.productoFinal)}
+                <strong>Producto que prepara ${escaparHtml(g.letra)} para Desarrollo:</strong> ${escaparHtml(planEquipo(proyectoActivo,g).titulo)}
             </div>
             ${integrantesFijos(g).length?"":'<label>Completa la lista inicial de este equipo. Escribe una cantidad o nombres separados por comas.<input id="listaPendiente"></label><button class="btn btn-primary" onclick="fijarListaInicial()">Confirmar integrantes</button>'}
             ${tarjetas}
@@ -1787,92 +1787,67 @@ async function enviarEvaluacionPorCorreo() {
 // 6. AVANCE NO DESTRUCTIVO A FASES 2 Y 3 (DESARROLLO Y SOCIALIZACIÓN)
 // ============================================================================
 // Propuestas complementarias de Ecuador en acción, filtradas por las asignaturas del proyecto.
-const propuestasRegion = [
-    [/Costa|Litoral/i, "Costa · El camarón", [
-        "Poema colectivo «El guardián del estuario». Incluyan la vida de los pescadores y el papel del camarón en su comunidad.",
-        "Maqueta del criadero. Anoten las medidas, calculen el área total y expliquen el procedimiento con sus unidades.",
-        "Modelo del ciclo de vida del camarón. Ordenen las etapas y rotulen un rasgo de cada una.",
-        "Mapa de las zonas camaroneras. Añadan una breve secuencia histórica con fuentes.",
-        "Diseñen la escenografía del estuario y una leyenda visual para interpretar la maqueta."
-    ]],
-    [/Sierra|Interandina/i, "Sierra · Máscaras de Tigua", [
-        "Escriban una leyenda original inspirada en el animal o personaje de la máscara. Distingan su creación de los relatos tradicionales.",
-        "Registren tamaños, materiales, costos y tiempos en una tabla. Calculen la media de una sola magnitud comparable.",
-        "Preparen un muestrario de tintes vegetales de uso escolar y comparen los colores sobre el mismo papel.",
-        "Elaboren una ficha cultural sobre Tigua e indiquen la fuente del significado de los motivos.",
-        "Boceten y elaboren pequeñas máscaras de papel inspiradas en Tigua para la exposición."
-    ]],
-    [/Amaz/i, "Amazonía · Uña de gato", [
-        "Escriban un relato o ensayo breve sobre una creencia documentada e identifiquen la comunidad y la fuente.",
-        "Representen datos de producción o exportación como porcentajes y fracciones decimales. Indiquen el total de referencia.",
-        "Construyan una maqueta del hábitat o ciclo de vida de la uña de gato con suelo, clima y organismos asociados.",
-        "Preparen una ficha sobre el uso tradicional de la planta y su comercio en las comunidades investigadas.",
-        "Ilustren el hábitat por planos y señalen la planta con una leyenda."
-    ]],
-    [/Galápagos|Insular/i, "Galápagos · Volcán Sierra Negra", [
-        "Escriban una entrevista simulada a un científico y a un habitante de las islas. Distingan las voces y verifiquen los datos.",
-        "Ordenen las fechas verificadas de erupciones y calculen intervalos entre ellas en una línea de tiempo a escala.",
-        "Modelen el volcán Sierra Negra, identifiquen la caldera y representen un cambio del paisaje documentado.",
-        "Construyan una línea de tiempo de erupciones con fechas, breves descripciones y fuentes.",
-        "Diseñen una maqueta en relieve del volcán y usen texturas para distinguir sus partes."
-    ]]
-];
-const formatosDesarrollo = {
-    maqueta: ["Maqueta o diorama", "Cartón reutilizado, regla, papel, colores y pegamento",
-        "Dibuja el plano y rotula las partes que representan los hallazgos.",
-        "Arma la base, coloca los elementos y añade rótulos con datos.",
-        "Comprueba proporciones y explica qué representa cada parte."],
-    cancion: ["Canción", "Hoja para la letra, lápiz y objetos para marcar el ritmo",
-        "Elige el mensaje y crea un estribillo basado en un hallazgo.",
-        "Escribe estrofas con los datos investigados y prueba un ritmo.",
-        "Ensaya, verifica el contenido y entrega la letra con indicaciones de ritmo o una grabación."],
-    poema: ["Poema o poemario", "Cuaderno, banco de palabras y hojas para la versión final",
-        "Selecciona imágenes y palabras de la investigación para expresar una idea.",
-        "Redacta versos y organiza las estrofas alrededor de esa idea.",
-        "Revisa el ritmo, el sentido y la relación de los versos con lo investigado."],
-    mascara: ["Máscara", "Cartón, lápices, témperas y papel",
-        "Boceta las formas y anota el significado documentado de los motivos elegidos.",
-        "Construye el relieve y aplica los colores del diseño.",
-        "Contrasta los motivos con la investigación y prepara una ficha cultural."],
-    herbario: ["Herbario ilustrado", "Hojas, dibujos o fotografías de plantas y fichas",
-        "Escoge las especies y organiza una ficha por planta.",
-        "Ilustra, rotula y registra las características con sus fuentes.",
-        "Comprueba las identificaciones y ordena las fichas con un índice."],
-    mapa: ["Mapa en relieve", "Cartón, papel, regla e hilos",
-        "Traza la región y define símbolos para los hallazgos.",
-        "Marca ubicaciones y conexiones y construye una leyenda.",
-        "Comprueba que otra persona pueda interpretar el mapa con la leyenda."],
-    otro: ["Otro producto", "Anoten los recursos disponibles",
-        "Dibuja o describe el producto y señala dónde aparecerán los hallazgos.",
-        "Prepara una primera versión y registra los aportes del equipo.",
-        "Prueba el producto y corrige lo que dificulte comprender el mensaje."]
-};
+function planEquipo(p,g){
+    const lengua=materiasDelProyecto(p).includes("Lengua y Literatura");
+    const region=g.enfoque;
+    let plan;
+    if(/Costa|Litoral/i.test(region)) plan={
+        tema:"Costa · El camarón", tipo:"maqueta", titulo:"Maqueta del criadero de camarones"+(lengua?" con poema del estuario":""),
+        meta:"Construyan sobre cartón un criadero junto al manglar para explicar cómo producir camarones y cuidar el estuario.",
+        preguntas:["¿Qué necesita el camarón para vivir en el estanque?","¿Qué parte del manglar conservarán en la maqueta y por qué?"],
+        boceto:"Dibujen el estanque, la entrada de agua y el manglar. Marquen dónde irán los rótulos.",
+        revision:["El recorrido del agua se entiende siguiendo las flechas.","Los rótulos explican cómo protegemos el manglar."],
+        mejora:"¿Qué cambiaron para distinguir el estanque del manglar?",
+        tareas:["Añadan al borde un poema de cuatro versos sobre el estuario y el trabajo de las familias.","Dibujen un estanque de 12 cm por 8 cm. Rotulen sus lados y calculen su área en cm².","Relacionen el agua y el hábitat del camarón con dos flechas explicativas.","Señalen un trabajo de la comunidad y cómo ayuda a cuidar el manglar.","Distingan agua, suelo y raíces con tres texturas reutilizadas."]};
+    else if(/Sierra|Interandina|Tigua/i.test(region)) plan={
+        tema:"Sierra · Máscaras de Tigua", tipo:"mascara", titulo:"Máscara de Tigua en relieve con ficha cultural",
+        meta:"Construyan en cartón una máscara inspirada en un animal observado en las obras de Tigua. Expliquen su elección en una tarjeta.",
+        preguntas:["¿Qué animal vieron en una obra de Tigua y qué rasgo lo distingue?","¿Qué color o forma de esa obra usarán en su máscara y dónde?"],
+        boceto:"Dibujen el contorno del animal y señalen qué partes harán en relieve y cómo las fijarán.",
+        revision:["Se reconoce al animal por dos rasgos del boceto.","La tarjeta distingue lo observado en Tigua de nuestras propias ideas."],
+        mejora:"¿Qué detalle cambiaron para reconocer mejor al animal?",
+        tareas:["Escriban una leyenda propia de tres párrafos sobre el animal y adjúntenla a la tarjeta.","Midan ancho y alto en cm. Tracen el eje central y comparen ambos lados.","Relacionen un rasgo del animal con su función en su hábitat.","Indiquen de dónde procede el ejemplo de Tigua y citen la fuente consultada.","Combinen dos colores y un relieve para destacar los rasgos del animal."]};
+    else if(/Amaz|Oriente|uña de gato/i.test(region)) plan={
+        tema:"Amazonía · Uña de gato", tipo:lengua?"leyenda":"herbario",
+        titulo:lengua?"Leyenda ilustrada sobre la uña de gato":"Lámina de herbario de la uña de gato",
+        meta:lengua?"Creen una leyenda propia que explique con fantasía cómo la uña de gato obtuvo sus espinas curvas. Ayuden al lector a entender por qué debemos cuidar sus raíces.":"Preparen una lámina que enseñe a reconocer la uña de gato y explique cómo protegerla en un vivero amazónico.",
+        preguntas:["¿Qué forma tienen las espinas de la uña de gato y cómo se relacionan con su nombre?","Según la guía, ¿qué parte de la uña de gato debe quedar intacta para que vuelva a crecer?"],
+        boceto:lengua?"Planeen tres escenas. ¿Quién encuentra la liana? ¿Qué problema resuelve con sus espinas? ¿Cómo protege sus raíces al final?":"Dibujen la liana, amplíen una espina y marquen la raíz. Agreguen una frase que explique el rebrote.",
+        revision:lengua?["El personaje resuelve un problema y protege la planta.","Al pie distinguimos dos datos investigados y un hecho inventado."]:["Los rótulos identifican la liana, las espinas y la raíz.","Explicamos el rebrote de la uña de gato con un dibujo."],
+        mejora:lengua?"¿Qué escena cambiaron para explicar mejor el cuidado de la uña de gato?":"¿Qué rótulo mejoraron para reconocer la uña de gato?",
+        tareas:["Escriban tres párrafos con inicio, problema y desenlace. Ilustren una escena y firmen como autores.","Dibujen el vivero circular de la guía en un recuadro. Si el radio es 4 m, calculen el área con 3,14 × 4 × 4 y anoten los m².","Señalen en la ilustración las espinas curvas y la raíz que permite el rebrote.","Expliquen al pie cómo protege un vivero comunitario la uña de gato. Citen su fuente.","Usen un primer plano de las espinas y un fondo de selva para destacar la liana."]};
+    else if(/Galápagos|Insular/i.test(region)) plan={
+        tema:"Galápagos · Hábitat insular",tipo:"maqueta",titulo:"Diorama de Galápagos con ruta de visita responsable",
+        meta:"Representen una isla en una caja. Muestren cómo observar a una especie de Galápagos sin invadir su espacio.",
+        preguntas:["¿Qué especie de Galápagos eligieron y en qué ambiente vive?","¿Qué riesgo representan las visitas para esa especie y cómo lo evitarán?"],
+        boceto:"Dibujen el refugio del animal, la ruta de visita y una señal de protección.",
+        revision:["El sendero evita el refugio del animal.","La señal explica cómo proteger a la especie elegida."],
+        mejora:"¿Qué cambiaron en la ruta para proteger mejor al animal?",
+        tareas:["Escriban una entrevista imaginaria de tres preguntas a un guía sobre la especie y su protección.","Si 24 visitantes recorren la ruta en grupos de 6, calculen cuántos turnos se necesitan. Rotulen el acceso.","Representen un rasgo de la especie y expliquen cómo le ayuda en su ambiente.","Añadan una norma de visita y expliquen a quién beneficia.","Distingan el sendero, el refugio y el fondo con texturas y colores."]};
+    else plan={
+        tema:"Ecuador · Intercambio regional",tipo:"mapa",titulo:"Mapa en relieve del intercambio entre las cuatro regiones",
+        meta:"Construyan un mapa del Ecuador para mostrar cómo se conectan Costa, Sierra, Amazonía y Galápagos.",
+        preguntas:["¿Qué producto o servicio aporta cada región según sus fuentes?","¿Qué dos regiones conectarán y cómo se realiza ese intercambio?"],
+        boceto:"Ubiquen las cuatro regiones y tracen dos rutas con flechas, origen y destino.",
+        revision:["Los símbolos de las cuatro regiones aparecen en la leyenda.","Las flechas explican qué se intercambia y hacia dónde."],
+        mejora:"¿Qué símbolo o ruta cambiaron para que se entienda el intercambio?",
+        tareas:["Escriban el viaje de un producto en cinco oraciones y péguenlo junto a la ruta.","Midan las dos rutas en cm sobre el mapa y calculen la diferencia de longitud.","Relacionen un recurso regional con su ambiente en una etiqueta.","Identifiquen a quienes producen, transportan y reciben un producto.","Distingan las cuatro regiones con relieves y símbolos."]};
+    plan.areas=materiasDelProyecto(p).map(a=>({area:nombreArea(a),tarea:plan.tareas[areasProyecto.indexOf(a)]}));
+    return plan;
+}
 function datosDesarrollo(g) {
-    if (!g.desarrollo) {
-        const titulo = g.productoFinal || "";
-        const tipo = [/máscara/i, /herbario/i, /mapa/i, /maqueta|diorama/i, /poema/i, /canción/i]
-            .findIndex(re => re.test(titulo));
-        g.desarrollo = {tipo: ["mascara","herbario","mapa","maqueta","poema","cancion"][tipo] || "otro",
-            titulo, roles: "", versiones: {}};
-    }
-    const d = g.desarrollo;
-    if (!Object.hasOwn(formatosDesarrollo, d.tipo)) d.tipo = "otro";
-    const formato = formatosDesarrollo[d.tipo];
-    const ficha = d.versiones[d.tipo] ??= {nombre: d.titulo || formato[0], materiales: formato[1]};
-    return {d, ficha, formato};
+    const plan=planEquipo(proyectoActivo,g);
+    const d=g.desarrollo??={};
+    d.versiones??={};
+    d.tipo=plan.tipo;
+    g.productoFinal=plan.titulo;
+    const ficha=d.versiones[d.tipo]??={nombre:plan.titulo};
+    return {d,ficha,plan,formato:[plan.titulo,"",plan.boceto,...plan.revision]};
 }
 function editarDesarrollo(campo, valor, comun = false) {
     const {d, ficha} = datosDesarrollo(proyectoActivo.grupos[grupoActivoIdx]);
     (comun ? d : ficha)[campo] = valor;
     programarAutoguardado();
-}
-function elegirProducto(tipo) {
-    const {d} = datosDesarrollo(proyectoActivo.grupos[grupoActivoIdx]);
-    d.tipo = tipo;
-    d.titulo = "";
-    programarAutoguardado();
-    cambiarPestanaProyecto("fases");
-    document.getElementById("tipoProducto").focus();
 }
 const areasProyecto = ["Lengua y Literatura","Matemática","Ciencias Naturales","Ciencias Sociales","Educación Cultural y Artística"];
 function nombreArea(area) {
@@ -1881,20 +1856,8 @@ function nombreArea(area) {
 function materiasDelProyecto(p) {
     return areasProyecto.filter(area => p.materias.includes(area) || p.materias.includes(nombreArea(area)));
 }
-function tareasPorArea(p,g) {
-    const region = propuestasRegion.find(([patron]) => patron.test(g.enfoque));
-    const nacionales = [
-        "Redacten breves relatos del intercambio entre regiones a partir de sus fuentes.",
-        "Comparen distancias o cantidades y expliquen el cálculo utilizado.",
-        "Relacionen un recurso con las condiciones de su entorno.",
-        "Localicen los intercambios entre comunidades y expliquen sus efectos.",
-        "Diseñen símbolos que permitan distinguir las regiones."
-    ];
-    return materiasDelProyecto(p).map(area=>({
-        area:nombreArea(area), tarea:(region ? region[2] : nacionales)[areasProyecto.indexOf(area)]
-    }));
-}
 const funcionesProducto = {
+ leyenda:[["Investigación","Verifico los datos de la liana en la guía."],["Escritura","Redacto el inicio, el conflicto y el desenlace."],["Ilustración","Dibujo al personaje junto a la uña de gato."],["Edición","Distingo los datos de la planta y los hechos inventados."]],
  mascara:[["Investigación","Investigo los motivos de Tigua y explico el que elegimos."],["Medidas y dibujo","Mido el ancho y el alto de la base y trazo la plantilla."],["Modelado","Construyo la base y doy relieve a los rasgos del personaje."],["Pintura y texto","Pinto los detalles y escribo qué representa la máscara."]],
  maqueta:[["Investigación","Verifico con las fuentes qué partes debemos representar."],["Plano y medidas","Mido la base y dibujo dónde irá cada pieza."],["Construcción","Armo y fijo las piezas siguiendo el plano."],["Redacción","Escribo los rótulos y preparo el texto que explica el modelo."]],
  poema:[["Inspiración","Leo poemas de autores reconocidos y anoto recursos sin copiar versos."],["Escritura","Transformo los hallazgos en versos originales con el equipo."],["Ritmo y lectura","Leo las estrofas en voz alta y propongo pausas y cambios."],["Edición","Reviso imágenes, ortografía y orden de los versos."]],
@@ -1920,6 +1883,7 @@ function integrantesFijos(g) {
     return previo ? previo.compromisos.map((c,i)=>c.nombre || "Integrante "+(i+1)) : [];
 }
 const criteriosDeProducto = {
+    leyenda:["Leyenda de la uña de gato","La narración explica las espinas con fantasía, resuelve el conflicto e integra el cuidado de la raíz.","La historia tiene tres momentos y relaciona la planta con el conflicto.","Falta resolver el conflicto o explicar la función de la planta.","Presenta ideas sueltas sin una historia sobre la liana."],
     maqueta:["Representación espacial","Las piezas y los rótulos permiten identificar las partes y explicar cómo se relacionan.","Las partes principales están ubicadas y rotuladas, aunque una relación queda poco clara.","Se reconocen algunas partes, pero su ubicación o rotulación confunde.","El modelo presenta piezas aisladas sin relación identificable."],
     mascara:["Diseño de la máscara","La forma, el relieve y los acabados permiten reconocer el personaje y justifican el diseño elegido.","El personaje se reconoce y el diseño corresponde al boceto con detalles menores pendientes.","Se distinguen algunos rasgos, pero faltan elementos importantes del diseño.","El boceto apenas se refleja en la pieza elaborada."],
     poema:["Construcción poética","Organiza versos e imágenes expresivas en torno a una idea clara y sostenida.","Los versos comunican una idea con alguna imagen expresiva.","La idea aparece en versos sueltos con escasa conexión.","Presenta palabras o fragmentos sin una idea poética reconocible."],
@@ -1944,14 +1908,30 @@ function criteriosDesarrollo(tipo) {
 function registroDesarrollo(ficha) {
     return ficha.rubrica ??= {grupo:{}, individuales:{}, evidencia:"", requisitos:""};
 }
-function notaDesarrollo(tipo,r,i) {
-    let total=0;
-    for(const [j,[peso]] of criteriosDesarrollo(tipo).entries()){
-        const nivel=((j<4||j===6)?r.grupo:r.individuales[i])?.[j];
-        if(!["0","1","2","3","4"].includes(nivel)) return "Pendiente";
-        total+=peso*Number(nivel)/4;
+function puntosDev(tipo,r,i){
+    let grupo=0,individual=0;
+    const faltan=[];
+    for(const [j,[peso,nombre]] of criteriosDesarrollo(tipo).entries()){
+        const comun=j<4||j===6;
+        const nivel=String((comun?r.grupo:r.individuales[i])?.[j]??"");
+        if(!/^[0-4]$/.test(nivel)){faltan.push(nombre);continue;}
+        if(comun) grupo+=peso*Number(nivel)/4;
+        else individual+=peso*Number(nivel)/4;
     }
-    return total.toFixed(2)+" / 10";
+    const num=n=>n.toFixed(2).replace(".",",");
+    const total=num(grupo+individual)+" / 10";
+    return {grupo:num(grupo),individual:num(individual),total,faltan};
+}
+function notaDesarrollo(tipo,r,i){
+    const a=puntosDev(tipo,r,i);
+    return a.faltan.length?"Parcial · "+a.total+" · Faltan "+a.faltan.length:a.total;
+}
+function resumenImpreso(tipo,r,i,nombre){
+    const a=puntosDev(tipo,r,i);
+    return `<div class="grade-box no-break"><b>Estudiante · ${escaparHtml(nombre)}</b>
+    <div>Producto grupal · ${a.grupo} / 7 &nbsp; | &nbsp; Aporte individual · ${a.individual} / 3</div>
+    <strong style="font-size:16pt">${a.faltan.length?"Puntaje acumulado (parcial)":"Calificación final"} · ${a.total}</strong>
+    ${a.faltan.length?"<div>Falta evaluar · "+a.faltan.join(", ")+". Los criterios pendientes quedan abiertos.</div>":""}</div>`;
 }
 function registrarValorDesarrollo(i,k,v) {
     const {d,ficha}=datosDesarrollo(proyectoActivo.grupos[grupoActivoIdx]);
@@ -1983,7 +1963,7 @@ function rubricaDesarrollo(imprimir=false, alumno=null) {
         ? `<p style="white-space:pre-wrap;overflow-wrap:anywhere"><b>${label}</b> · ${e(valor)||"__________________________"}</p>`
         : `<label class="field-label">${label}<textarea rows="2" oninput="registrarValorDesarrollo(${i},'${k}',this.value)">${e(valor)}</textarea></label>`;
     function nivel(j,i){
-        const v=(i<0?r.grupo:r.individuales[i])?.[j];
+        const v=String((i<0?r.grupo:r.individuales[i])?.[j]??"");
         if(imprimir) return estados[v] ? v+" · "+estados[v] : "Pendiente";
         return `<select aria-label="${e(criterios[j][1])}" onchange="registrarValorDesarrollo(${i},${j},this.value)"><option value="">Pendiente</option>${[4,3,2,1,0].map(n=>`<option value="${n}" ${String(n)===v?"selected":""}>${n} · ${estados[n]}</option>`).join("")}</select>`;
     }
@@ -1992,15 +1972,16 @@ function rubricaDesarrollo(imprimir=false, alumno=null) {
     const resumen=imprimir?"":nombres.map((n,i)=>`<tr><th scope="row">${i+1}. ${e(n)}</th><td id="resumenDev${i}">${notaDesarrollo(d.tipo,r,i)}</td></tr>`).join("");
     const detalle=(i,a)=>entrada(i,"acuerdo","Rol, compromiso de la hoja y evidencia observada",a.acuerdo)+entrada(i,"retro","Fortaleza y siguiente paso",a.retro);
     const personas=imprimir
-      ? '<h3>'+e(nombres[alumno])+' · '+notaDesarrollo(d.tipo,r,alumno)+'</h3>'+detalle(alumno,r.individuales[alumno]||{})
-      : '<h3>Calificación individual · '+nombres.length+' integrantes</h3><table class="rubric-table"><thead><tr><th>Estudiante</th><th>Nota final</th></tr></thead><tbody>'+resumen+'</tbody></table><p>Valora cada aporte sobre 1 punto. Abre el registro de cada estudiante para anotar sus compromisos e imprimir su rúbrica.</p>'+
+      ? '<h3>'+e(nombres[alumno])+'</h3>'+detalle(alumno,r.individuales[alumno]||{})
+      : '<h3>Calificación individual · '+nombres.length+' integrantes</h3><table class="rubric-table"><thead><tr><th>Estudiante</th><th>Puntaje sobre 10</th></tr></thead><tbody>'+resumen+'</tbody></table><p>Valora cada aporte sobre 1 punto. Abre el registro de cada estudiante para anotar sus compromisos e imprimir su rúbrica.</p>'+
       nombres.map((nombre,i)=>`<fieldset style="min-width:0"><legend><span id="personaDev${i}">${i+1}. ${e(nombre)}</span> · <strong id="notaDev${i}">${notaDesarrollo(d.tipo,r,i)}</strong></legend>
         ${/^Integrante \d+$/.test(integrantesFijos(g)[i])?`<label>Nombre de la ficha (opcional)<input value="${e(g.nombresHoja?.[i]||"")}" oninput="identificarEnHoja(${i},this.value)"></label>`:""}<div class="campos-equipo">${[4,5,7].map(k=>'<label>'+criterios[k][1]+nivel(k,i)+'</label>').join("")}</div>
         <details><summary>Registro e impresión · Integrante ${i+1}</summary>${detalle(i,r.individuales[i]||{})}
         <button class="btn btn-outline" onclick="imprimirEvaluacionDesarrollo(${i})">Imprimir rúbrica individual</button></details></fieldset>`).join("");
     return `<h3>Rúbrica de Desarrollo · ${formato[0]}</h3>
     <p>${e(p.nombre)} · ${e(g.letra)} · ${materiasDelProyecto(p).map(nombreArea).join(" · ")}</p>
-    <p>Si tienes una evaluación anterior, revisa los pesos y completa Creatividad y Comunicación. El producto aporta 7 puntos comunes. Los 3 puntos individuales se valoran con la ficha firmada y el trabajo observado. Los apoyos y el costo de los materiales no afectan la nota.</p>
+    ${imprimir?resumenImpreso(d.tipo,r,alumno,nombres[alumno]):""}
+    <p>El equipo aporta hasta 7 puntos y cada estudiante hasta 3. Un nivel 3 en un criterio de 1 punto aporta 0,75. Los apoyos y el costo de los materiales no afectan la nota.</p>
     ${entrada(-2,"requisitos","Producto acordado y requisitos según la ficha",r.requisitos)}
     <div class="tabla-dev"><table class="rubric-table"><thead><tr><th>Criterio</th><th>4 · Profundidad</th><th>3 · Logrado</th><th>2 · En proceso</th><th>1 · Inicial</th><th>Nivel</th></tr></thead><tbody>${matriz}</tbody></table></div>
     <p>Usa 0 solo cuando hayas comprobado que no hay evidencia. Un criterio pendiente deja la nota abierta.</p>
@@ -2013,15 +1994,14 @@ function imprimirEvaluacionDesarrollo(i) {
 const camposEquipo = [["nombre","Mi nombre"],["rol","Mi rol"],["pieza","¿Qué parte elaboraré?"],["tarea","¿Qué haré por mi equipo?"],["aporte","¿Qué traeré o aportaré?"],["fecha","¿Para cuándo?"]];
 function fichaDesarrollo(imprimir=false) {
     const p=proyectoActivo, g=p.grupos[grupoActivoIdx], e=escaparHtml;
-    const {d,ficha,formato}=datosDesarrollo(g);
+    const {d,ficha,formato,plan}=datosDesarrollo(g);
     const integrantes=integrantesFijos(g);
 
-    const tareas=tareasPorArea(p,g);
+    const tareas=plan.areas;
     const roles=rolesDelProducto(d.tipo);
     if(d.tipo==="maqueta" && /Costa|Litoral/i.test(g.enfoque) && p.materias.includes("Lengua y Literatura")) roles[4][1]="Escribo los rótulos y organizo los versos sobre el estuario.";
-    const region=propuestasRegion.find(([patron])=>patron.test(g.enfoque));
-    const tema=region?.[1] || g.enfoque;
-    const pasos=[...formato.slice(2),"Incorpora una mejora y prepara la versión final."];
+    const tema=plan.tema;
+    const pasos=[plan.boceto,...plan.revision,plan.mejora];
     const apoyos={
         lectura:"Lean una consigna a la vez y subrayen la acción.",
         escritura:"Pueden dictar o completar «Descubrimos ___ y lo mostramos mediante ___».",
@@ -2035,19 +2015,19 @@ function fichaDesarrollo(imprimir=false) {
     const lista=pasos.map((paso,i)=>imprimir ? `<div>[ &nbsp; ] ${paso}</div>` :
         `<label class="paso"><input type="checkbox" ${ficha["paso"+i]?"checked":""} onchange="editarDesarrollo('paso${i}',this.checked)"> ${paso}</label>`).join("");
     if (imprimir) {
-        const titulo=d.tipo==="maqueta" && /Costa|Litoral/i.test(g.enfoque)?"Nuestra maqueta del criadero de camarones":formato[0]+" · "+e(tema);
+        const titulo=plan.titulo;
         const linea=n=>'<div class="renglon"></div>'.repeat(n);
         const paginas=[];
         const cab=t=>`<header><b>PROYECTAEC · FASE 2</b><b>DESARROLLO</b></header><h2>${t}</h2><div>${e(tema)} · ${e(p.grado)} EGB · ${e(g.letra)} · Fecha ________________</div>`;
-        paginas.push(cab(titulo)+`
+        paginas.push(cab(titulo)+`<div><b>Misión</b> · ${plan.meta}</div>
         <div>${tareas.map(x=>'<div><b>'+x.area+'</b> · '+x.tarea+'</div>').join("")}</div>
         <div class="renglon"><b>Nombre de nuestra creación</b></div>
-        <div><b>¿Qué dos hallazgos de la investigación mostraremos y cómo?</b>${linea(3)}</div>
-        <div><b>Boceto o borrador</b> · ${formato[2]}<div style="height:${tareas.length>3?26:49}mm;border:1px solid;margin-top:2mm"></div></div>
+        <div><b>Consulten su guía de Investigación</b>${plan.preguntas.map(q=>"<div>"+q+"</div>"+linea(1)).join("")}</div>
+        <div><b>Boceto o borrador</b> · ${formato[2]}<div style="height:${tareas.length>3?21:38}mm;border:1px solid;margin-top:2mm"></div></div>
         <div><b>Materiales disponibles, cantidades y fechas de trabajo</b>${linea(2)}</div>
         <div><b>Revisamos antes de entregar</b>${formato.slice(3).map(t=>'<div>□ '+t+'</div>').join("")}
         <div>□ Comprobamos los aportes de cada asignatura y la participación de todos.</div>${ayuda?'<i>'+ayuda+'</i>':''}</div>
-        <div><b>¿Qué mejoramos después de revisar la primera versión?</b>${linea(2)}</div>`);
+        <div><b>${plan.mejora}</b>${linea(2)}</div>`);
         const cuadro=i=>`<div class="acuerdo"><b>Integrante ${i+1}</b>　Mi nombre ________________________ Mi rol __________________
         <div class="renglon">¿Qué parte elaboraré?</div><div class="renglon">¿Qué haré por mi equipo?</div>
         <div class="renglon">¿Cómo lo haré?</div><div class="renglon">¿Qué traeré o aportaré?</div>
@@ -2068,16 +2048,27 @@ function fichaDesarrollo(imprimir=false) {
         .hoja .acuerdo{padding:3mm;border:1px solid;break-inside:avoid}.hoja .acuerdo .renglon{min-height:8.5mm}
         </style>`+paginas.map((html,i)=>'<section class="hoja">'+html+'<footer><i>Aprender hoy para proyectar mañana</i><b>'+(i+1)+' / '+paginas.length+'</b></footer></section>').join("");
     }
+    const anteriores=Object.entries(d.versiones).filter(([tipo,v])=>tipo!==d.tipo && (v.avance||v.rubrica?.evidencia||Object.keys(v.rubrica?.grupo||{}).length||Object.keys(v.rubrica?.individuales||{}).length||v.compromisos?.length));
+    function mostrarAnterior([tipo,v]){
+        const r=v.rubrica||{};
+        const textos=[v.avance,r.requisitos,r.evidencia].filter(Boolean).map(t=>"<p>"+e(t)+"</p>").join("");
+        const nivel=k=>Object.hasOwn(criteriosDeProducto,tipo)?criteriosDesarrollo(tipo)[k]?.[1]:"Criterio "+(Number(k)+1);
+        const niveles=o=>Object.entries(o||{}).filter(([k,n])=>/^\d+$/.test(k)&&n!=="").map(([k,n])=>e(nivel(k))+" · "+e(String(n))+"/4").join(" | ");
+        const notas=Object.entries(r.individuales||{}).map(([i,a])=>"<p><b>"+e(g.nombresHoja?.[i]||integrantes[i]||"Integrante "+(Number(i)+1))+"</b> · "+[niveles(a),e(a.acuerdo),e(a.retro)].filter(Boolean).join(" · ")+"</p>").join("");
+        const acuerdos=(v.compromisos||[]).map(c=>"<p>"+camposEquipo.map(([k])=>e(c[k])).filter(Boolean).join(" · ")+"</p>").join("");
+        return "<h4>"+e(v.nombre||tipo)+"</h4>"+textos+niveles(r.grupo)+notas+acuerdos;
+    }
     const campo=(k,label,comun=false)=>`<label class="field-label">${label}<textarea rows="2" oninput="editarDesarrollo('${k}',this.value,${comun})">${e((comun?d:ficha)[k])}</textarea></label>`;
     return `<section class="panel desarrollo">
     <h3>Desarrollo · ${e(tema)}</h3>
-    <p>Estas propuestas corresponden a las asignaturas elegidas en Investigación. Intégrenlas en el producto del equipo.</p>
+    <p><strong>Producto final · ${plan.titulo}</strong></p><p>${plan.meta}</p>
     <ul class="aportes">${propuestas}</ul>
     <details><summary>Consultar evidencias de Investigación</summary>
         <p>${e(g.evaluacion?.evidenciaGrupal || "Sin evidencia registrada")}</p>
         <p>${e(g.evaluacion?.observaciones || "")}</p></details>
+    ${anteriores.length?'<details><summary>Registros del producto anterior (no cuentan para la nueva nota)</summary>'+anteriores.map(mostrarAnterior).join("")+'</details>':""}
     <h4>1. Prepara la ficha del equipo</h4>
-    <label class="field-label">Formato principal<select id="tipoProducto" onchange="elegirProducto(this.value)">${Object.entries(formatosDesarrollo).map(([k,v])=>`<option value="${k}" ${d.tipo===k?"selected":""}>${v[0]}</option>`).join("")}</select></label>
+    <p>${plan.preguntas.join(" ")}</p>
     <p><strong>${integrantes.length} integrantes de Investigación</strong> · La hoja se completa a mano. Cada estudiante escribe su nombre, rol y compromiso en un recuadro.</p>
     ${integrantes.length?'<button class="btn btn-primary" onclick="imprimirDesarrollo()">Imprimir o guardar ficha en blanco</button>':'<p>Falta el número de integrantes. Completa la lista en Guías de investigación.</p>'}
     <details><summary>Ver los roles incluidos en la ficha</summary><ul>${sugerencias}</ul>${ejemplo?`<p>${ejemplo}</p>`:""}</details>
