@@ -163,6 +163,18 @@
 .desarrollo .paso{padding:10px;background:#f0f8f7;border-radius:8px;cursor:pointer}
 .desarrollo summary,.panel summary{cursor:pointer;font-weight:bold;color:var(--primary)}
 .dev-acciones{display:flex;gap:10px;flex-wrap:wrap}
+.main-tabs,.dev-acciones{gap:16px;margin:22px 0;display:flex;flex-wrap:wrap;align-items:center}
+.group-selector-bar{margin:20px 0 26px;padding:18px}
+.group-selector-bar>div:first-child{max-width:100%}
+.desarrollo fieldset{border:1px solid #a8c4ce;border-radius:10px;margin:16px 0;padding:16px;min-width:0}
+.desarrollo legend,.campos-equipo label{font-weight:600}
+.campos-equipo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.campos-equipo input,.desarrollo select{margin-top:6px;display:block;width:100%}
+.desarrollo li{margin-bottom:.6rem}
+.desarrollo details{margin:18px 0;padding:14px;background:#f4f8fb;border-radius:8px}
+.desarrollo h4{margin-top:28px}
+.desarrollo .btn{white-space:normal}
+@media(max-width:640px){.main-tabs,.dev-acciones{display:grid;grid-template-columns:100%;gap:12px}.main-tabs .main-tab-btn,.desarrollo .btn{width:100%;min-height:46px}}
 </style>
 </head>
 <body>
@@ -317,7 +329,7 @@
 
                 <div>
                     <div class="form-group">
-                        <label class="field-label">3. Asignatura(s) a vincular:</label>
+                        <label class="field-label">3. Elige las asignaturas para todo el proyecto</label>
                         <div class="checkbox-list">
                             <label><input type="checkbox" name="wizMateria" value="Lengua y Literatura" onchange="actualizarSugerenciasTitulosWizard()"> Lengua y Literatura</label>
                             <label><input type="checkbox" name="wizMateria" value="Matemática" onchange="actualizarSugerenciasTitulosWizard()"> Matemática</label>
@@ -397,8 +409,8 @@
 
         <div class="group-selector-bar">
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                <label class="field-label" for="activoGrupoSelect" style="margin:0;">Equipo seleccionado:</label>
-                <select id="activoGrupoSelect" style="width:auto; min-width:280px; font-weight:700;" onchange="cambiarGrupoActivo(parseInt(this.value, 10))"></select>
+                <label class="field-label" for="activoGrupoSelect" style="margin:0;">Cambiar de equipo</label>
+                <select id="activoGrupoSelect" style="width:100%; max-width:100%; min-width:0; font-weight:700;" onchange="cambiarGrupoActivo(parseInt(this.value, 10))"></select>
             </div>
             <div id="activoGrupoResumen" style="font-size:0.88rem; color:#1e3a8a; font-weight:600;"></div>
         </div>
@@ -868,7 +880,7 @@ function actualizarSugerenciasTitulosWizard() {
         ? [""]
         : [
             `Ecuador en Cifras y Letras (${grado} EGB — ${materias.join(" + ")})`,
-            `Exploradores de las Cuatro Regiones (${materias.join(" y ")})`,
+            `Exploradores de las Cuatro Regiones (${materias.map(nombreArea).join(" y ")})`,
             `Saberes, Ciencia y Territorio del Ecuador (${grado} EGB)`
         ];
 
@@ -981,7 +993,7 @@ function renderizarResumenWizard() {
             <td><strong>${escaparHtml(g.letra)}</strong><br>${escaparHtml(g.enfoque)}</td>
             <td>${escaparHtml(g.integrantes || "Por asignar en aula")}</td>
             <td>${escaparHtml(g.roles)}</td>
-            <td>${g.apoyoTipo === "ninguno" ? "Estándar" : escaparHtml(g.apoyoTipo.toUpperCase() + (g.apoyoDetalle ? ": " + g.apoyoDetalle : ""))}</td>
+            <td>${g.apoyoTipo === "ninguno" ? "Estándar" : escaparHtml((g.apoyoTipo || "ninguno").toUpperCase() + (g.apoyoDetalle ? ": " + g.apoyoDetalle : ""))}</td>
         </tr>
     `).join("");
 
@@ -991,7 +1003,7 @@ function renderizarResumenWizard() {
             <strong>Docente:</strong> ${escaparHtml(draftWizard.docente)} &nbsp;|&nbsp;
             <strong>Grado:</strong> ${escaparHtml(draftWizard.grado)} Año EGB &nbsp;|&nbsp;
             <strong>Duración total del proyecto:</strong> ${escaparHtml(draftWizard.duracion)}<br>
-            <strong>Asignaturas:</strong> ${escaparHtml(draftWizard.materias.join(", "))}<br>
+            <strong>Asignaturas:</strong> ${escaparHtml(draftWizard.materias.map(nombreArea).join(", "))}<br>
             <strong>Fase de Investigación:</strong> Organizada en cuatro sesiones de hasta 50 minutos.
         </div>
         <table class="data-table">
@@ -1067,7 +1079,7 @@ async function finalizarYGenerarProyecto() {
             docenteNombre: draftWizard.docente,
             nombre: draftWizard.nombre,
             grado: draftWizard.grado,
-            materias: [...draftWizard.materias],
+            materias: Object.freeze([...draftWizard.materias]),
             duracionTotal: draftWizard.duracion,
             faseActual: "Investigación",
             creadoEn: ahora,
@@ -1203,7 +1215,7 @@ function renderizarListaProyectosGuardados() {
                     </div>
                     <strong style="font-size:1.05rem; color:var(--primary);">${escaparHtml(p.nombre)}</strong>
                     <div style="font-size:0.88rem; color:#334155;">
-                        Grado: ${escaparHtml(p.grado)} EGB • Asignaturas: ${escaparHtml((p.materias || []).join(", "))} • Duración total: ${escaparHtml(p.duracionTotal)} • ${(p.grupos || []).length} equipos
+                        Grado: ${escaparHtml(p.grado)} EGB • Asignaturas: ${escaparHtml((p.materias || []).map(nombreArea).join(", "))} • Duración total: ${escaparHtml(p.duracionTotal)} • ${(p.grupos || []).length} equipos
                     </div>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -1297,7 +1309,7 @@ function construirEstructura4Sesiones(materias, grupoObj) {
             numero: 1,
             titulo: "Sesión 1: Organización del equipo y comprensión inicial (hasta 50 min)",
             proposito: `Conformar roles, comprender el propósito sobre ${grupoObj.enfoque} y registrar ideas previas.`,
-            actividades: `Bloque 1 (Roles del equipo) y Bloque 2 (Conocimientos previos) en ${materias.join(", ")}.`,
+            actividades: `Bloque 1 (Roles del equipo) y Bloque 2 (Conocimientos previos) en ${materias.map(nombreArea).join(", ")}.`,
             indicadores: [
                 "Distribuyeron y registraron los roles acordados en el Bloque 1.",
                 "Comprendieron el propósito y la pregunta central de investigación.",
@@ -1321,12 +1333,12 @@ function construirEstructura4Sesiones(materias, grupoObj) {
             numero: 3,
             titulo: "Sesión 3: Análisis y aplicación (hasta 50 min)",
             proposito: "Resolver las tareas aplicadas de cada asignatura, explicar procedimientos y justificar respuestas con evidencias.",
-            actividades: `Bloque 6B (Argumentación con evidencias) y Bloque 6C (Aplicación disciplinar en ${materias.join(", ")}).`,
+            actividades: `Bloque 6B (Argumentación con evidencias) y Bloque 6C (Aplicación disciplinar en ${materias.map(nombreArea).join(", ")}).`,
             indicadores: [
                 "Resolvieron las actividades aplicadas integrando los datos investigados.",
                 tieneMate ? "Explicaron y dejaron escrito el procedimiento matemático completo con unidades." : "Estructuraron la producción aplicada con claridad y vocabulario técnico.",
                 "Justificaron sus respuestas y conclusiones con al menos dos evidencias verificables.",
-                tieneLengua ? "Articularon los hallazgos cuantitativos y textuales de forma coherente." : "Aplicaron los conceptos disciplinares sin repetir información."
+                tieneLengua && tieneMate ? "Articularon los hallazgos cuantitativos y textuales de forma coherente." : "Aplicaron los conceptos disciplinares sin repetir información."
             ]
         },
         {
@@ -1346,6 +1358,7 @@ function construirEstructura4Sesiones(materias, grupoObj) {
 
 function abrirProyectoEnEspacioTrabajo(proyecto, grupoIdx = 0, pestana = "guias") {
     proyectoActivo = proyecto;
+    proyecto.materias = Object.freeze(materiasDelProyecto(proyecto));
     grupoActivoIdx = Math.min(grupoIdx, proyecto.grupos.length - 1);
     pestanaActiva = pestana;
 
@@ -1355,7 +1368,7 @@ function abrirProyectoEnEspacioTrabajo(proyecto, grupoIdx = 0, pestana = "guias"
     document.getElementById("activoCodigoBadge").textContent = `Código: ${proyecto.codigo}`;
     document.getElementById("activoFaseBadge").textContent = `Fase actual: ${proyecto.faseActual || "Investigación"}`;
     document.getElementById("activoTituloHeading").textContent = proyecto.nombre;
-    document.getElementById("activoMetaSub").textContent = `${proyecto.grado} Año EGB • Asignaturas: ${proyecto.materias.join(", ")} • Duración total del proyecto: ${proyecto.duracionTotal}`;
+    document.getElementById("activoMetaSub").textContent = `${proyecto.grado} Año EGB • Asignaturas: ${proyecto.materias.map(nombreArea).join(", ")} • Duración total del proyecto: ${proyecto.duracionTotal}`;
     mostrarEstadoGuardado("saved", "Proyecto guardado");
 
     const selGrupo = document.getElementById("activoGrupoSelect");
@@ -1371,8 +1384,9 @@ function abrirProyectoEnEspacioTrabajo(proyecto, grupoIdx = 0, pestana = "guias"
 function actualizarResumenGrupoActivo() {
     if (!proyectoActivo) return;
     const g = proyectoActivo.grupos[grupoActivoIdx];
+    document.getElementById("activoGrupoResumen").hidden = pestanaActiva === "fases";
     document.getElementById("activoGrupoResumen").textContent =
-        `Integrantes: ${g.integrantes || "Por definir"} | Apoyo: ${g.apoyoTipo === "ninguno" ? "Estándar" : g.apoyoTipo.toUpperCase()}`;
+        `Integrantes: ${g.integrantes || "Por definir"} | Apoyo: ${g.apoyoTipo === "ninguno" ? "Estándar" : (g.apoyoTipo || "ninguno").toUpperCase()}`;
 }
 
 function cambiarGrupoActivo(nuevoIdx) {
@@ -1384,6 +1398,7 @@ function cambiarGrupoActivo(nuevoIdx) {
 
 function cambiarPestanaProyecto(pestana) {
     pestanaActiva = pestana;
+    actualizarResumenGrupoActivo();
     document.getElementById("tabBtnGuias").classList.toggle("active", pestana === "guias");
     document.getElementById("tabBtnSesiones").classList.toggle("active", pestana === "sesiones");
     document.getElementById("tabBtnEvaluacion").classList.toggle("active", pestana === "evaluacion");
@@ -1406,7 +1421,7 @@ function renderizarPestanaGuias() {
         return `
             <div class="group-config-card">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
-                    <h4>Guía de Investigación: ${escaparHtml(mat)} — ${escaparHtml(g.letra)}</h4>
+                    <h4>Guía de Investigación: ${escaparHtml(nombreArea(mat))} — ${escaparHtml(g.letra)}</h4>
                     <button type="button" class="btn btn-primary" onclick="imprimirGuiaEstudiante('${mat}')">Imprimir o guardar guía en PDF</button>
                 </div>
                 <p style="margin:0 0 6px 0;"><strong>Objetivo:</strong> ${escaparHtml(guia.objetivo)}</p>
@@ -1779,22 +1794,6 @@ const propuestasRegion = [
         "Diseñen una maqueta en relieve del volcán y usen texturas para distinguir sus partes."
     ]]
 ];
-function productosRegionales(p, g, d, imprimir) {
-    const region = propuestasRegion.find(([patron]) => patron.test(g.enfoque));
-    if (!region) return "";
-    const areas = ["Lengua y Literatura","Matemática","Ciencias Naturales","Ciencias Sociales","Educación Cultural y Artística"];
-    const opciones = areas.map((area, i) => {
-        if (!p.materias.includes(area)) return "";
-        const clave = "incluir" + i;
-        const texto = `<strong>${area === "Ciencias Sociales" ? "Estudios Sociales" : area}</strong> · ${region[2][i]}`;
-        if (imprimir) return d[clave] ? `<li>${texto}</li>` : "";
-        return `<label class="paso"><input type="checkbox" ${d[clave] ? "checked" : ""} onchange="editarDesarrollo('${clave}',this.checked,true)"> ${texto}</label>`;
-    }).join("");
-    if (!opciones) return "";
-    return imprimir ? `<h4>${region[1]}</h4><ul>${opciones}</ul>` :
-        `<details open><summary>${region[1]} · Ideas para el equipo</summary>
-        <p>Marca una o varias propuestas para incluirlas en la ficha. Pueden integrarse en una misma creación. Elige abajo el formato principal para ver sus pasos.</p>${opciones}</details>`;
-}
 const formatosDesarrollo = {
     maqueta: ["Maqueta o diorama", "Cartón reutilizado, regla, papel, colores y pegamento",
         "Dibuja el plano y rotula las partes que representan los hallazgos.",
@@ -1831,7 +1830,7 @@ function datosDesarrollo(g) {
         const tipo = [/máscara/i, /herbario/i, /mapa/i, /maqueta|diorama/i, /poema/i, /canción/i]
             .findIndex(re => re.test(titulo));
         g.desarrollo = {tipo: ["mascara","herbario","mapa","maqueta","poema","cancion"][tipo] || "otro",
-            titulo, roles: g.roles || "", versiones: {}};
+            titulo, roles: "", versiones: {}};
     }
     const d = g.desarrollo;
     if (!Object.hasOwn(formatosDesarrollo, d.tipo)) d.tipo = "otro";
@@ -1852,60 +1851,137 @@ function elegirProducto(tipo) {
     cambiarPestanaProyecto("fases");
     document.getElementById("tipoProducto").focus();
 }
-function fichaDesarrollo(imprimir = false) {
-    const p = proyectoActivo, g = p.grupos[grupoActivoIdx], e = escaparHtml;
-    const {d, ficha, formato} = datosDesarrollo(g);
-    const campo = (clave, etiqueta, ejemplo, comun = false) => {
-        const valor = e((comun ? d : ficha)[clave]);
-        return imprimir ? `<div class="no-break"><strong>${etiqueta}</strong><div style="white-space:pre-wrap;overflow-wrap:anywhere;min-height:2.5em;border-bottom:1px solid #777">${valor}</div></div>`
-            : `<label class="field-label">${etiqueta}<textarea id="dev-${clave}" rows="2" placeholder="${e(ejemplo)}" oninput="editarDesarrollo('${clave}',this.value,${comun})">${valor}</textarea></label>`;
+const areasProyecto = ["Lengua y Literatura","Matemática","Ciencias Naturales","Ciencias Sociales","Educación Cultural y Artística"];
+function nombreArea(area) {
+    return area === "Ciencias Sociales" ? "Estudios Sociales" : area;
+}
+function materiasDelProyecto(p) {
+    return areasProyecto.filter(area => p.materias.includes(area) || p.materias.includes(nombreArea(area)));
+}
+function tareasPorArea(p,g) {
+    const region = propuestasRegion.find(([patron]) => patron.test(g.enfoque));
+    const nacionales = [
+        "Redacten breves relatos del intercambio entre regiones a partir de sus fuentes.",
+        "Comparen distancias o cantidades y expliquen el cálculo utilizado.",
+        "Relacionen un recurso con las condiciones de su entorno.",
+        "Localicen los intercambios entre comunidades y expliquen sus efectos.",
+        "Diseñen símbolos que permitan distinguir las regiones."
+    ];
+    return materiasDelProyecto(p).map(area=>({
+        area:nombreArea(area), tarea:(region ? region[2] : nacionales)[areasProyecto.indexOf(area)]
+    }));
+}
+const funcionesProducto = {
+    mascara: ["Trazo el perfil del animal y marco los detalles de la máscara.", "Armo la base de papel y compruebo que mantenga la forma.", "Pinto los rasgos y reviso los acabados."],
+    maqueta: ["Dibujo el plano y distribuyo las piezas.", "Construyo y fijo los elementos sobre la base.", "Rotulo las partes y compruebo su ubicación."],
+    poema: ["Propongo imágenes y palabras clave.", "Compongo versos relacionados con los hallazgos.", "Reviso las estrofas y preparo la versión final."],
+    cancion: ["Escribo el estribillo y una estrofa.", "Propongo el ritmo y marco las entradas.", "Organizo el ensayo y reviso que se entienda la letra."],
+    mapa: ["Trazo el contorno y localizo los puntos clave.", "Construyo el relieve y las conexiones.", "Diseño y compruebo la leyenda."],
+    herbario: ["Organizo las fichas por especie.", "Ilustro los rasgos de cada planta.", "Reviso nombres, etiquetas e índice."],
+    otro: ["Dibujo el boceto.", "Elaboro la primera versión.", "Verifico los detalles y preparo la entrega."]
+};
+function rolesDelProducto(tipo) {
+    const [a,b,c]=funcionesProducto[tipo];
+    return [["Coordinación","Distribuyo las tareas y verifico los acuerdos y plazos."],["Diseño",a],["Elaboración",b],["Revisión y acabado",c],["Materiales","Organizo los recursos compartidos y compruebo qué falta."],["Verificación","Compruebo que el producto refleje lo investigado."]];
+}
+function prepararCompromisos(g,ficha) {
+    if (ficha.compromisos) return;
+    const nombres = String(g.integrantes || "").split(/[,;\n]/).map(x=>x.trim()).filter(Boolean);
+    ficha.compromisos = (nombres.length ? nombres : Array(4).fill("")).map(nombre=>({nombre}));
+}
+function cambiarCompromiso(i,k,v) {
+    const {ficha}=datosDesarrollo(proyectoActivo.grupos[grupoActivoIdx]);
+    ficha.compromisos[i][k]=v;
+    programarAutoguardado();
+}
+function ajustarFilas(delta) {
+    const {ficha}=datosDesarrollo(proyectoActivo.grupos[grupoActivoIdx]);
+    const filas=ficha.compromisos;
+    if (delta>0) filas.push({nombre:""});
+    else if (filas.length>1 && (!Object.values(filas.at(-1)).some(Boolean) || confirm("¿Quitar el último compromiso con sus datos?"))) filas.pop();
+    programarAutoguardado();
+    cambiarPestanaProyecto("fases");
+    document.getElementById("acuerdos").scrollIntoView({block:"nearest"});
+}
+const camposEquipo = [["nombre","Mi nombre"],["rol","Mi rol"],["pieza","¿Qué parte elaboraré?"],["tarea","¿Qué haré por mi equipo?"],["aporte","¿Qué traeré o aportaré?"],["fecha","¿Para cuándo?"]];
+function tarjetasEquipo(ficha,tipo) {
+    return ficha.compromisos.map((fila,i)=>`<fieldset><legend>Integrante ${i+1}</legend>
+        <div class="campos-equipo">${camposEquipo.map(([k,label])=>`<label>${label}
+        <input type="text" ${k==="rol"?'list="rolesProducto"':""} value="${escaparHtml(fila[k])}" oninput="cambiarCompromiso(${i},'${k}',this.value)"></label>`).join("")}</div></fieldset>`).join("")+
+        `<datalist id="rolesProducto">${rolesDelProducto(tipo).map(([r])=>`<option value="${r}"></option>`).join("")}</datalist>`;
+}
+function fichaDesarrollo(imprimir=false, blanco=false) {
+    const p=proyectoActivo, g=p.grupos[grupoActivoIdx], e=escaparHtml;
+    const {d,ficha,formato}=datosDesarrollo(g);
+    prepararCompromisos(g,ficha);
+    const tareas=tareasPorArea(p,g);
+    const roles=rolesDelProducto(d.tipo);
+    const region=propuestasRegion.find(([patron])=>patron.test(g.enfoque));
+    const tema=region?.[1] || g.enfoque;
+    const pasos=[...formato.slice(2),"Incorpora una mejora y prepara la versión final."];
+    const apoyos={
+        lectura:"Lean una consigna a la vez y subrayen la acción.",
+        escritura:"Pueden dictar o completar «Descubrimos ___ y lo mostramos mediante ___».",
+        calculo:"Organicen los datos en tres columnas. Dato y unidad | operación | comprobación.",
+        organizacion:"Marquen un paso al terminarlo y acuerden quién verificará el siguiente."
     };
-    const ayudas = {
-        lectura:"Lean en pareja un paso a la vez y marquen la palabra que indica la acción.",
-        escritura:"Completen la frase «Descubrimos ___ y lo mostramos mediante ___». Pueden dictar una primera versión.",
-        calculo:"Registren cada medida en tres columnas. Dato y unidad | operación | comprobación.",
-        organizacion:"Dividan cada paso en tareas breves y acuerden quién comprobará su finalización."
-    };
-    const pasos = [...formato.slice(2), "Incorpora una mejora y deja lista la versión final para compartirla."];
-    const metas = {
-        "Lengua y Literatura":"Explica con tus palabras cómo el producto comunica la idea principal.",
-        "Matemática":"Representa una medida, patrón o dato y comprueba el resultado.",
-        "Ciencias Naturales":"Relaciona un elemento del producto con un proceso natural investigado.",
-        "Ciencias Sociales":"Explica la relación del producto con el territorio o la comunidad.",
-        "Educación Cultural y Artística":"Justifica una elección de color, forma, sonido o composición."
-    };
+    const ayuda=apoyos[g.apoyoTipo] || "";
+    const ejemplo=d.tipo==="mascara" ? "Pepito coordina el trabajo, dibuja la máscara de un loro y aporta témperas. Juanito arma la base y trae papel periódico." : "";
+    const propuestas=tareas.map(({area,tarea})=>`<li><strong>${area}</strong> · ${tarea}</li>`).join("");
+    const sugerencias=roles.map(([rol,tarea])=>`<li><strong>${rol}</strong> · ${tarea}</li>`).join("");
+    const lista=pasos.map((paso,i)=>imprimir ? `<div>[ ${!blanco && ficha["paso"+i]?"X":" "} ] ${paso}</div>` :
+        `<label class="paso"><input type="checkbox" ${ficha["paso"+i]?"checked":""} onchange="editarDesarrollo('paso${i}',this.checked)"> ${paso}</label>`).join("");
+    if (imprimir) {
+        const respuesta=(label,v,alto=12)=>`<div class="no-break"><strong>${label}</strong><div style="border-bottom:1px solid;white-space:pre-wrap;overflow-wrap:anywhere;min-height:${alto}mm">${blanco?"":e(v)}</div></div>`;
+        const cabecera=`<div class="doc-header"><h1>ProyectaEC · Desarrollo · ${e(g.letra)}</h1>${e(p.nombre)} · ${e(p.grado)} EGB · ${e(tema)}<br>Formato principal · ${formato[0]} &nbsp; Fecha __________________</div>`;
+        let fichas="";
+        ficha.compromisos.forEach((fila,i)=>{
+            if(i%3===0) fichas+=`<div style="break-before:page">${cabecera}<strong>Mis compromisos</strong> · Elijan un rol. Cada integrante completa y firma su recuadro.</div>`;
+            fichas+=`<div class="no-break" style="border:1px solid;margin-top:4mm;padding:3mm"><b>Integrante ${i+1}</b>
+            ${camposEquipo.map(([k,t])=>`<div style="min-height:${['pieza','tarea','aporte'].includes(k)?10:8}mm;overflow-wrap:anywhere;border-bottom:1px solid"><strong>${t}</strong> &nbsp; ${blanco?"":e(fila[k])}</div>`).join("")}
+            <div style="padding-top:3mm">Firma __________________________ &nbsp; [ &nbsp; ] Cumplí mi compromiso</div></div>`;
+        });
+        return cabecera+`<strong>¿Qué vamos a crear?</strong><ul>${propuestas}</ul>
+            ${respuesta("Nombre del producto",ficha.nombre,8)}
+            ${respuesta("¿Qué descubrimos y cómo lo mostraremos?",d.hallazgos,20)}
+            ${respuesta("Materiales, cantidades y recursos compartidos",ficha.materiales)}
+            ${respuesta("Boceto o borrador y fechas de trabajo",ficha.plan,38)}
+            <div class="no-break"><p><strong>Pasos para revisar en equipo</strong></p>${lista}${ayuda?`<p>${ayuda}</p>`:""}</div>
+            ${respuesta("¿Qué mejoramos después de revisar el producto?",ficha.avance)}
+            <div style="break-before:page">${cabecera}<strong>Roles para ${formato[0].toLowerCase()}</strong><ul>${sugerencias}</ul>
+            <p>Compartan o combinen roles según el tamaño del equipo. Cada persona elige también una parte del producto. Pueden aportar tiempo, trabajo o materiales reutilizados.</p>
+            ${ejemplo?`<p><em>Ejemplo · ${ejemplo}</em></p>`:""}
+            ${respuesta("Acuerdos del equipo",d.roles,22)}
+            ${respuesta("Dibuja o amplía aquí el diseño del producto.", "",62)}</div>`+fichas;
+    }
+    const campo=(k,label,comun=false)=>`<label class="field-label">${label}<textarea rows="2" oninput="editarDesarrollo('${k}',this.value,${comun})">${e((comun?d:ficha)[k])}</textarea></label>`;
     return `<section class="panel desarrollo">
-        <h3>Fase 2 · Desarrollo del producto · ${e(g.letra)}</h3>
-        <p><strong>${e(p.nombre)}</strong> · ${e(p.codigo)} · ${e(p.grado)} EGB</p>
-        <p>${e(g.enfoque)} · ${e(g.tema)}</p>
-        ${imprimir ? "" : `<details><summary>Consultar la investigación del equipo</summary>
-        <p>Propuesta inicial · ${e(g.productoFinal)}</p>
-        <p>Evidencia registrada · ${e(g.evaluacion.evidenciaGrupal || "Aún sin registrar")}</p>
-        <p>Recomendaciones · ${e(g.evaluacion.observaciones || "Aún sin registrar")}</p>
-        <button class="btn btn-outline" onclick="cambiarPestanaProyecto('guias')">Ver guías de investigación</button></details>`}
-        <h4>1. ¿Qué vamos a crear?</h4>
-        ${productosRegionales(p,g,d,imprimir)}
-        ${imprimir ? `<p>${formato[0]}</p>` : `<label class="field-label">Formato principal
-        <select id="tipoProducto" onchange="elegirProducto(this.value)">${Object.entries(formatosDesarrollo).map(([k,v])=>`<option value="${k}" ${d.tipo===k?"selected":""}>${v[0]}</option>`).join("")}</select></label>`}
-        ${campo("nombre","Nombre del producto","Escribe un título para la creación del equipo")}
-        ${campo("hallazgos","¿Qué descubrimos y cómo lo mostraremos?","Relaciona dos hallazgos con partes del producto.",true)}
-        <ul>${p.materias.map(m=>`<li><strong>${e(m)}</strong> · ${e(metas[m])}</li>`).join("")}</ul>
-        <h4>2. Organicemos el trabajo</h4>
-        ${campo("materiales","Materiales y recursos","¿Qué podemos reutilizar?")}
-        ${campo("roles","Responsabilidades del equipo","¿Quién diseña, elabora, verifica y revisa?",true)}
-        ${campo("plan","Boceto o borrador y tiempos","Describe la primera versión y cuándo la revisarán.")}
-        ${ayudas[g.apoyoTipo] ? `<p class="banner-info">${ayudas[g.apoyoTipo]}</p>` : ""}
-        <h4>3. Elaboración y revisión</h4>
-        ${pasos.map((t,i)=> imprimir ? `<p>[${ficha["paso"+i]?"X":" "}] ${t}</p>` : `<label class="paso"><input type="checkbox" ${ficha["paso"+i]?"checked":""} onchange="editarDesarrollo('paso${i}',this.checked)"> ${t}</label>`).join("")}
-        ${campo("avance","Avances y mejora realizada","¿Qué cambiamos después de revisar el producto?")}
-        ${imprimir ? "" : `<div class="dev-acciones"><button class="btn btn-secondary" onclick="imprimirDesarrollo()">Imprimir o guardar ficha en PDF</button>
-        <button class="btn btn-primary" onclick="cambiarFaseActualProyecto('Desarrollo')">Guardar y marcar Desarrollo como fase actual</button></div>`}
-    </section>`;
+    <h3>Desarrollo · ${e(tema)}</h3>
+    <p>Estas propuestas corresponden a las asignaturas elegidas en Investigación. Intégrenlas en el producto del equipo.</p>
+    <ul class="aportes">${propuestas}</ul>
+    <details><summary>Consultar evidencias de Investigación</summary>
+        <p>${e(g.evaluacion?.evidenciaGrupal || "Sin evidencia registrada")}</p>
+        <p>${e(g.evaluacion?.observaciones || "")}</p></details>
+    <h4>1. Prepara la ficha del equipo</h4>
+    <label class="field-label">Formato principal<select id="tipoProducto" onchange="elegirProducto(this.value)">${Object.entries(formatosDesarrollo).map(([k,v])=>`<option value="${k}" ${d.tipo===k?"selected":""}>${v[0]}</option>`).join("")}</select></label>
+    <p>La ficha en blanco incluye los pasos, los roles sugeridos y un espacio para cada integrante. Los estudiantes la completan a mano.</p>
+    <div id="acuerdos" class="dev-acciones"><strong>${ficha.compromisos.length} integrantes</strong><button class="btn btn-outline" onclick="ajustarFilas(1)">Añadir integrante</button><button class="btn btn-outline" onclick="ajustarFilas(-1)" ${ficha.compromisos.length===1?"disabled":""}>Quitar último</button></div>
+    <button class="btn btn-primary" onclick="imprimirDesarrollo(true)">Imprimir o guardar ficha en blanco</button>
+    <h4>2. Distribuyan las responsabilidades</h4>
+    <ul>${sugerencias}</ul>${ejemplo?`<p class="banner-info">${ejemplo}</p>`:""}
+    <details><summary>Completar la ficha y los compromisos en pantalla</summary>
+    ${campo("nombre","Nombre del producto")}${campo("hallazgos","¿Qué descubrimos y cómo lo mostraremos?",true)}
+    ${campo("materiales","Materiales y cantidades")}${campo("plan","Boceto o borrador y fechas")}${campo("roles","Acuerdos del equipo",true)}
+    ${tarjetasEquipo(ficha,d.tipo)}
+    </details>
+    <h4>3. Elaboren y revisen el producto</h4>${ayuda?`<p>${ayuda}</p>`:""}${lista}
+    ${campo("avance","Avances y mejora realizada")}
+    <div class="dev-acciones"><button class="btn btn-secondary" onclick="imprimirDesarrollo(false)">Imprimir ficha con respuestas</button>
+    <button class="btn btn-primary" onclick="cambiarFaseActualProyecto('Desarrollo')">Guardar y continuar en Desarrollo</button></div></section>`;
 }
-function imprimirDesarrollo() {
-    abrirVentanaImpresionLista("Ficha de Desarrollo", fichaDesarrollo(true), false);
+function imprimirDesarrollo(blanco) {
+    abrirVentanaImpresionLista("Ficha de Desarrollo",fichaDesarrollo(true,blanco),false);
 }
-
 function renderizarPestanaContinuarFases() {
     const fp = proyectoActivo.fasesPosteriores || {
         desarrollo: { productoPlan: "", avances: "" },
@@ -2089,7 +2165,7 @@ function imprimirOGuardarRubricaPdf() {
                 <strong>Código:</strong> ${escaparHtml(proyectoActivo.codigo)}<br>
                 <strong>Grupo:</strong> ${escaparHtml(g.letra)} (${escaparHtml(g.enfoque)}) &nbsp;|&nbsp;
                 <strong>Grado:</strong> ${escaparHtml(proyectoActivo.grado)} Año EGB &nbsp;|&nbsp;
-                <strong>Asignaturas:</strong> ${escaparHtml(proyectoActivo.materias.join(", "))} &nbsp;|&nbsp;
+                <strong>Asignaturas:</strong> ${escaparHtml(proyectoActivo.materias.map(nombreArea).join(", "))} &nbsp;|&nbsp;
                 <strong>Fecha:</strong> ${escaparHtml(fechaHoy)}<br>
                 <strong>Docente:</strong> ${escaparHtml(proyectoActivo.docenteNombre)} &nbsp;|&nbsp;
                 <strong>Integrantes:</strong> ${escaparHtml(g.integrantes || "Registrados en aula")}
@@ -2141,11 +2217,12 @@ function generarHtmlApoyoGrupo(g) {
 
 function imprimirGuiaEstudiante(materia) {
     const g = proyectoActivo.grupos[grupoActivoIdx];
+    if (!proyectoActivo.materias.includes(materia)) return;
     const guia = g.guias[materia];
     if (!guia) return;
     const html = `
         <div class="doc-header">
-            <h1>PROYECTAEC — GUÍA DE INVESTIGACIÓN DEL ESTUDIANTE (${escaparHtml(materia.toUpperCase())})</h1>
+            <h1>PROYECTAEC — GUÍA DE INVESTIGACIÓN DEL ESTUDIANTE (${escaparHtml(nombreArea(materia).toUpperCase())})</h1>
             <p class="meta"><strong>Proyecto:</strong> ${escaparHtml(proyectoActivo.nombre)} (${escaparHtml(proyectoActivo.codigo)}) &nbsp;|&nbsp; <strong>Grado:</strong> ${escaparHtml(proyectoActivo.grado)} Año EGB &nbsp;|&nbsp; <strong>Equipo:</strong> ${escaparHtml(g.letra)} (${escaparHtml(g.enfoque)})</p>
         </div>
         <div class="sec-box no-break">
@@ -2218,7 +2295,7 @@ function imprimirSolucionarioGrupo() {
     const solGrupo = SOLUCIONARIO_DOCENTE[g.letra] || {};
     const bloques = proyectoActivo.materias.map(m => `
         <div class="sec-box no-break">
-            <div class="sec-title">CLAVES Y ORIENTACIONES — ${escaparHtml(m.toUpperCase())}</div>
+            <div class="sec-title">CLAVES Y ORIENTACIONES — ${escaparHtml(nombreArea(m).toUpperCase())}</div>
             <p>${escaparHtml(solGrupo[m] || "Verificar coherencia con los textos de referencia.")}</p>
         </div>
     `).join("");
