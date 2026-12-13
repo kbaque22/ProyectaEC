@@ -157,7 +157,13 @@
             background: #f8fafc; border: 1px solid var(--border); border-radius: 7px;
             padding: 10px; font-size: 0.88rem; white-space: pre-wrap; margin-top: 8px;
         }
-    </style>
+    .desarrollo h4{margin:20px 0 10px;color:var(--primary)}
+.desarrollo .field-label,.desarrollo .paso{display:block;margin:12px 0}
+.desarrollo textarea{display:block;width:100%;margin-top:5px;font:inherit;font-weight:400}
+.desarrollo .paso{padding:10px;background:#f0f8f7;border-radius:8px;cursor:pointer}
+.desarrollo summary,.panel summary{cursor:pointer;font-weight:bold;color:var(--primary)}
+.dev-acciones{display:flex;gap:10px;flex-wrap:wrap}
+</style>
 </head>
 <body>
 
@@ -313,8 +319,8 @@
                     <div class="form-group">
                         <label class="field-label">3. Asignatura(s) a vincular:</label>
                         <div class="checkbox-list">
-                            <label><input type="checkbox" name="wizMateria" value="Lengua y Literatura" checked onchange="actualizarSugerenciasTitulosWizard()"> Lengua y Literatura</label>
-                            <label><input type="checkbox" name="wizMateria" value="Matemática" checked onchange="actualizarSugerenciasTitulosWizard()"> Matemática</label>
+                            <label><input type="checkbox" name="wizMateria" value="Lengua y Literatura" onchange="actualizarSugerenciasTitulosWizard()"> Lengua y Literatura</label>
+                            <label><input type="checkbox" name="wizMateria" value="Matemática" onchange="actualizarSugerenciasTitulosWizard()"> Matemática</label>
                             <label><input type="checkbox" name="wizMateria" value="Ciencias Naturales" onchange="actualizarSugerenciasTitulosWizard()"> Ciencias Naturales</label>
                             <label><input type="checkbox" name="wizMateria" value="Ciencias Sociales" onchange="actualizarSugerenciasTitulosWizard()"> Estudios Sociales</label>
                             <label><input type="checkbox" name="wizMateria" value="Educación Cultural y Artística" onchange="actualizarSugerenciasTitulosWizard()"> Educación Cultural y Artística</label>
@@ -401,7 +407,7 @@
             <button type="button" id="tabBtnGuias" class="main-tab-btn active" onclick="cambiarPestanaProyecto('guias')">Guías de investigación</button>
             <button type="button" id="tabBtnSesiones" class="main-tab-btn" onclick="cambiarPestanaProyecto('sesiones')">Seguimiento de sesiones</button>
             <button type="button" id="tabBtnEvaluacion" class="main-tab-btn" onclick="cambiarPestanaProyecto('evaluacion')">Evaluación y retroalimentación</button>
-            <button type="button" id="tabBtnFases" class="main-tab-btn" onclick="cambiarPestanaProyecto('fases')">Continuar este proyecto (Fases 2 y 3)</button>
+            <button type="button" id="tabBtnFases" class="main-tab-btn" onclick="cambiarPestanaProyecto('fases')">Fase 2 · Desarrollo</button>
         </div>
 
         <div id="contenidoPestanaActiva"></div>
@@ -451,7 +457,7 @@ let envioCorreoEnCurso = false;
 let draftWizard = {
     docente: "",
     grado: "7mo",
-    materias: ["Lengua y Literatura", "Matemática"],
+    materias: [],
     duracion: "3 Semanas",
     nombre: "",
     numGrupos: 5,
@@ -792,6 +798,11 @@ function ocultarVistas() {
 }
 
 function irAInicio() {
+    if (timerAutoguardado && proyectoActivo) {
+        clearTimeout(timerAutoguardado);
+        timerAutoguardado = null;
+        guardarProyectoEnAlmacenamiento(proyectoActivo);
+    }
     ocultarVistas();
     document.getElementById("vistaInicio").classList.remove("hidden");
     proyectoActivo = null;
@@ -825,12 +836,13 @@ function iniciarNuevoProyecto(gruposPreCargados = null, datosBase = null) {
     draftWizard = {
         docente: datosBase?.docente || "",
         grado: datosBase?.grado || "7mo",
-        materias: datosBase?.materias ? [...datosBase.materias] : ["Lengua y Literatura", "Matemática"],
+        materias: [],
         duracion: datosBase?.duracion || "3 Semanas",
         nombre: "",
         numGrupos: gruposPreCargados ? gruposPreCargados.length : 5,
         gruposConfig: gruposPreCargados ? JSON.parse(JSON.stringify(gruposPreCargados)) : []
     };
+    document.getElementById("wizNombreProyecto").value = "";
 
     document.getElementById("wizDocente").value = draftWizard.docente;
     document.getElementById("wizGrado").value = draftWizard.grado;
@@ -853,14 +865,15 @@ function actualizarSugerenciasTitulosWizard() {
     const inputNom = document.getElementById("wizNombreProyecto");
 
     const titulos = materias.length === 0
-        ? ["Proyecto Interdisciplinario ProyectaEC"]
+        ? [""]
         : [
             `Ecuador en Cifras y Letras (${grado} EGB — ${materias.join(" + ")})`,
             `Exploradores de las Cuatro Regiones (${materias.join(" y ")})`,
             `Saberes, Ciencia y Territorio del Ecuador (${grado} EGB)`
         ];
 
-    sel.innerHTML = titulos.map(t => `<option value="${escaparHtml(t)}">${escaparHtml(t)}</option>`).join("");
+    sel.disabled = !materias.length;
+    sel.innerHTML = !materias.length ? '<option value="">Selecciona al menos una asignatura</option>' : titulos.map(t => `<option value="${escaparHtml(t)}">${escaparHtml(t)}</option>`).join("");
     if (!inputNom.value.trim() || titulos.some(t => inputNom.value.startsWith("Ecuador en Cifras") || inputNom.value.startsWith("Exploradores") || inputNom.value.startsWith("Saberes, Ciencia"))) {
         inputNom.value = titulos[0];
     }
@@ -1140,8 +1153,10 @@ async function guardarProyectoEnAlmacenamiento(proyecto) {
 function programarAutoguardado() {
     mostrarEstadoGuardado("saving", "Guardando…");
     if (timerAutoguardado) clearTimeout(timerAutoguardado);
+    const pendiente = proyectoActivo;
     timerAutoguardado = setTimeout(() => {
-        if (proyectoActivo) guardarProyectoEnAlmacenamiento(proyectoActivo);
+        timerAutoguardado = null;
+        if (pendiente) guardarProyectoEnAlmacenamiento(pendiente);
     }, 500);
 }
 
@@ -1207,7 +1222,7 @@ async function abrirProyectoPorId(id) {
         alert("No se pudo recuperar el proyecto seleccionado.");
         return;
     }
-    abrirProyectoEnEspacioTrabajo(encontrado, 0, "guias");
+    abrirProyectoEnEspacioTrabajo(encontrado, 0, ["Desarrollo","Socialización"].includes(encontrado.faseActual) ? "fases" : "guias");
 }
 
 function crearOtroProyectoConMismosGrupos() {
@@ -1733,35 +1748,125 @@ async function enviarEvaluacionPorCorreo() {
     // ============================================================================
 // 6. AVANCE NO DESTRUCTIVO A FASES 2 Y 3 (DESARROLLO Y SOCIALIZACIÓN)
 // ============================================================================
+const formatosDesarrollo = {
+    maqueta: ["Maqueta o diorama", "Cartón reutilizado, regla, papel, colores y pegamento",
+        "Dibuja el plano y rotula las partes que representan los hallazgos.",
+        "Arma la base, coloca los elementos y añade rótulos con datos.",
+        "Comprueba proporciones y explica qué representa cada parte."],
+    cancion: ["Canción", "Hoja para la letra, lápiz y objetos para marcar el ritmo",
+        "Elige el mensaje y crea un estribillo basado en un hallazgo.",
+        "Escribe estrofas con los datos investigados y prueba un ritmo.",
+        "Ensaya, verifica el contenido y entrega la letra con indicaciones de ritmo o una grabación."],
+    poema: ["Poema o poemario", "Cuaderno, banco de palabras y hojas para la versión final",
+        "Selecciona imágenes y palabras de la investigación para expresar una idea.",
+        "Redacta versos y organiza las estrofas alrededor de esa idea.",
+        "Revisa el ritmo, el sentido y la relación de los versos con lo investigado."],
+    mascara: ["Máscara", "Cartón, lápices, témperas y papel",
+        "Boceta las formas y anota el significado documentado de los motivos elegidos.",
+        "Construye el relieve y aplica los colores del diseño.",
+        "Contrasta los motivos con la investigación y prepara una ficha cultural."],
+    herbario: ["Herbario ilustrado", "Hojas, dibujos o fotografías de plantas y fichas",
+        "Escoge las especies y organiza una ficha por planta.",
+        "Ilustra, rotula y registra las características con sus fuentes.",
+        "Comprueba las identificaciones y ordena las fichas con un índice."],
+    mapa: ["Mapa en relieve", "Cartón, papel, regla e hilos",
+        "Traza la región y define símbolos para los hallazgos.",
+        "Marca ubicaciones y conexiones y construye una leyenda.",
+        "Comprueba que otra persona pueda interpretar el mapa con la leyenda."],
+    otro: ["Otro producto", "Anoten los recursos disponibles",
+        "Dibuja o describe el producto y señala dónde aparecerán los hallazgos.",
+        "Prepara una primera versión y registra los aportes del equipo.",
+        "Prueba el producto y corrige lo que dificulte comprender el mensaje."]
+};
+function datosDesarrollo(g) {
+    if (!g.desarrollo) {
+        const titulo = g.productoFinal || "";
+        const tipo = [/máscara/i, /herbario/i, /mapa/i, /maqueta|diorama/i, /poema/i, /canción/i]
+            .findIndex(re => re.test(titulo));
+        g.desarrollo = {tipo: ["mascara","herbario","mapa","maqueta","poema","cancion"][tipo] || "otro",
+            titulo, roles: g.roles || "", versiones: {}};
+    }
+    const d = g.desarrollo;
+    if (!Object.hasOwn(formatosDesarrollo, d.tipo)) d.tipo = "otro";
+    const formato = formatosDesarrollo[d.tipo];
+    const ficha = d.versiones[d.tipo] ??= {nombre: d.titulo || formato[0], materiales: formato[1]};
+    return {d, ficha, formato};
+}
+function editarDesarrollo(campo, valor, comun = false) {
+    const {d, ficha} = datosDesarrollo(proyectoActivo.grupos[grupoActivoIdx]);
+    (comun ? d : ficha)[campo] = valor;
+    programarAutoguardado();
+}
+function elegirProducto(tipo) {
+    const {d} = datosDesarrollo(proyectoActivo.grupos[grupoActivoIdx]);
+    d.tipo = tipo;
+    d.titulo = "";
+    programarAutoguardado();
+    cambiarPestanaProyecto("fases");
+    document.getElementById("tipoProducto").focus();
+}
+function fichaDesarrollo(imprimir = false) {
+    const p = proyectoActivo, g = p.grupos[grupoActivoIdx], e = escaparHtml;
+    const {d, ficha, formato} = datosDesarrollo(g);
+    const campo = (clave, etiqueta, ejemplo, comun = false) => {
+        const valor = e((comun ? d : ficha)[clave]);
+        return imprimir ? `<div class="no-break"><strong>${etiqueta}</strong><div style="white-space:pre-wrap;overflow-wrap:anywhere;min-height:2.5em;border-bottom:1px solid #777">${valor}</div></div>`
+            : `<label class="field-label">${etiqueta}<textarea id="dev-${clave}" rows="2" placeholder="${e(ejemplo)}" oninput="editarDesarrollo('${clave}',this.value,${comun})">${valor}</textarea></label>`;
+    };
+    const ayudas = {
+        lectura:"Lean en pareja un paso a la vez y marquen la palabra que indica la acción.",
+        escritura:"Completen la frase «Descubrimos ___ y lo mostramos mediante ___». Pueden dictar una primera versión.",
+        calculo:"Registren cada medida en tres columnas. Dato y unidad | operación | comprobación.",
+        organizacion:"Dividan cada paso en tareas breves y acuerden quién comprobará su finalización."
+    };
+    const pasos = [...formato.slice(2), "Incorpora una mejora y deja lista la versión final para compartirla."];
+    const metas = {
+        "Lengua y Literatura":"Explica con tus palabras cómo el producto comunica la idea principal.",
+        "Matemática":"Representa una medida, patrón o dato y comprueba el resultado.",
+        "Ciencias Naturales":"Relaciona un elemento del producto con un proceso natural investigado.",
+        "Ciencias Sociales":"Explica la relación del producto con el territorio o la comunidad.",
+        "Educación Cultural y Artística":"Justifica una elección de color, forma, sonido o composición."
+    };
+    return `<section class="panel desarrollo">
+        <h3>Fase 2 · Desarrollo del producto · ${e(g.letra)}</h3>
+        <p><strong>${e(p.nombre)}</strong> · ${e(p.codigo)} · ${e(p.grado)} EGB</p>
+        <p>${e(g.enfoque)} · ${e(g.tema)}</p>
+        ${imprimir ? "" : `<details><summary>Consultar la investigación del equipo</summary>
+        <p>Propuesta inicial · ${e(g.productoFinal)}</p>
+        <p>Evidencia registrada · ${e(g.evaluacion.evidenciaGrupal || "Aún sin registrar")}</p>
+        <p>Recomendaciones · ${e(g.evaluacion.observaciones || "Aún sin registrar")}</p>
+        <button class="btn btn-outline" onclick="cambiarPestanaProyecto('guias')">Ver guías de investigación</button></details>`}
+        <h4>1. ¿Qué vamos a crear?</h4>
+        ${imprimir ? `<p>${formato[0]}</p>` : `<label class="field-label">Tipo de producto
+        <select id="tipoProducto" onchange="elegirProducto(this.value)">${Object.entries(formatosDesarrollo).map(([k,v])=>`<option value="${k}" ${d.tipo===k?"selected":""}>${v[0]}</option>`).join("")}</select></label>`}
+        ${campo("nombre","Nombre del producto","Escribe un título para la creación del equipo")}
+        ${campo("hallazgos","¿Qué descubrimos y cómo lo mostraremos?","Relaciona dos hallazgos con partes del producto.",true)}
+        <ul>${p.materias.map(m=>`<li><strong>${e(m)}</strong> · ${e(metas[m])}</li>`).join("")}</ul>
+        <h4>2. Organicemos el trabajo</h4>
+        ${campo("materiales","Materiales y recursos","¿Qué podemos reutilizar?")}
+        ${campo("roles","Responsabilidades del equipo","¿Quién diseña, elabora, verifica y revisa?",true)}
+        ${campo("plan","Boceto o borrador y tiempos","Describe la primera versión y cuándo la revisarán.")}
+        ${ayudas[g.apoyoTipo] ? `<p class="banner-info">${ayudas[g.apoyoTipo]}</p>` : ""}
+        <h4>3. Elaboración y revisión</h4>
+        ${pasos.map((t,i)=> imprimir ? `<p>[${ficha["paso"+i]?"X":" "}] ${t}</p>` : `<label class="paso"><input type="checkbox" ${ficha["paso"+i]?"checked":""} onchange="editarDesarrollo('paso${i}',this.checked)"> ${t}</label>`).join("")}
+        ${campo("avance","Avances y mejora realizada","¿Qué cambiamos después de revisar el producto?")}
+        ${imprimir ? "" : `<div class="dev-acciones"><button class="btn btn-secondary" onclick="imprimirDesarrollo()">Imprimir o guardar ficha en PDF</button>
+        <button class="btn btn-primary" onclick="cambiarFaseActualProyecto('Desarrollo')">Guardar y marcar Desarrollo como fase actual</button></div>`}
+    </section>`;
+}
+function imprimirDesarrollo() {
+    abrirVentanaImpresionLista("Ficha de Desarrollo", fichaDesarrollo(true), false);
+}
+
 function renderizarPestanaContinuarFases() {
     const fp = proyectoActivo.fasesPosteriores || {
         desarrollo: { productoPlan: "", avances: "" },
         socializacion: { modalidad: "", fechaPresentacion: "", reflexionFinal: "" }
     };
-    const g = proyectoActivo.grupos[grupoActivoIdx];
-    const calc = calcularNotaRubrica(g.evaluacion.niveles);
-
-    return `
-        <div class="panel">
-            <h3 style="margin-top:0; color:var(--primary);">Continuar este proyecto (${escaparHtml(proyectoActivo.codigo)}) — Fases siguientes</h3>
-            <div class="banner-info">
-                <strong>Conservación de la Fase 1:</strong> Al avanzar hacia Desarrollo o Socialización, todos los registros, guías, checklists y calificaciones de Investigación (${escaparHtml(g.letra)}: <strong>${escaparHtml(calc.texto)}</strong>) permanecen guardados en las pestañas anteriores.
-            </div>
-
-            <div class="group-config-card">
-                <h4>Fase 2: Desarrollo y construcción del producto (${escaparHtml(g.letra)})</h4>
-                <p style="margin:0 0 8px 0;"><strong>Producto sugerido desde Investigación:</strong> ${escaparHtml(g.productoFinal)}</p>
-                <div class="form-group">
-                    <label class="field-label">Planificación de materiales, tiempos y aplicación de hallazgos:</label>
-                    <textarea rows="3" oninput="actualizarFasePosterior('desarrollo', 'productoPlan', this.value)">${escaparHtml(fp.desarrollo.productoPlan || "")}</textarea>
-                </div>
-                <div class="form-group">
-                    <label class="field-label">Registro de avances y retroalimentación de Desarrollo:</label>
-                    <textarea rows="3" oninput="actualizarFasePosterior('desarrollo', 'avances', this.value)">${escaparHtml(fp.desarrollo.avances || "")}</textarea>
-                </div>
-                <button type="button" class="btn btn-secondary" onclick="cambiarFaseActualProyecto('Desarrollo')">Marcar Fase actual como: Desarrollo</button>
-            </div>
-
+    const anterior = fp.desarrollo || {};
+    const legado = anterior.productoPlan || anterior.avances
+        ? `<details class="panel"><summary>Notas anteriores de Desarrollo (proyecto completo)</summary><p>${escaparHtml(anterior.productoPlan)}</p><p>${escaparHtml(anterior.avances)}</p></details>` : "";
+    return fichaDesarrollo() + legado + `<div class="panel"><details><summary>Continuar a Socialización</summary>
             <div class="group-config-card" style="border-left-color:var(--primary);">
                 <h4>Fase 3: Socialización y presentación de resultados</h4>
                 <div class="form-grid">
@@ -1779,7 +1884,7 @@ function renderizarPestanaContinuarFases() {
                     <textarea rows="3" oninput="actualizarFasePosterior('socializacion', 'reflexionFinal', this.value)">${escaparHtml(fp.socializacion.reflexionFinal || "")}</textarea>
                 </div>
                 <button type="button" class="btn btn-primary" onclick="cambiarFaseActualProyecto('Socialización')">Marcar Fase actual como: Socialización</button>
-            </div>
+            </div></details>
         </div>
     `;
 }
@@ -1795,7 +1900,7 @@ function actualizarFasePosterior(fase, campo, valor) {
 async function cambiarFaseActualProyecto(nuevaFase) {
     proyectoActivo.faseActual = nuevaFase;
     document.getElementById("activoFaseBadge").textContent = `Fase actual: ${nuevaFase}`;
-    await guardarProyectoEnAlmacenamiento(proyectoActivo);
+    if (!await guardarProyectoEnAlmacenamiento(proyectoActivo)) return;
     alert(`El proyecto ${proyectoActivo.codigo} avanzó a la fase: ${nuevaFase}. Los datos de Investigación siguen disponibles en sus pestañas.`);
 }
 
