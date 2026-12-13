@@ -183,6 +183,7 @@
 </style>
 </head>
 <body>
+<style>[hidden]{display:none!important}#accesoLocal input{display:block;width:100%;margin:6px 0 16px}</style>
 
 <div class="container">
     <header>
@@ -191,23 +192,18 @@
             <p>Planificación Interdisciplinaria por Proyectos — Subnivel Medio (5.º, 6.º y 7.º EGB)</p>
         </div>
         <div class="auth-box-header" id="headerAccountSummary">
-            Puedes guardar proyectos en este navegador. El acceso desde otros dispositivos todavía no está habilitado.
+            Accede a tu perfil para ver tus proyectos.
         </div>
     </header>
 
     <!-- BARRA DE ESTADO DE ALMACENAMIENTO, CUENTA DOCENTE (SI ESTÁ HABILITADA) Y RESPALDO -->
     <div class="banner-storage">
         <div id="storageBannerText">
-            Puedes guardar proyectos en este navegador. El acceso desde otros dispositivos todavía no está habilitado.
+            Accede a tu perfil para ver tus proyectos.
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <button type="button" id="btnAbrirCuentaCloud" class="btn btn-secondary hidden" style="padding:7px 12px; font-size:0.86rem;" onclick="alternarPanelCuentaCloud()">Cuenta docente</button>
-            <button type="button" id="btnImportarLocalACloud" class="btn btn-outline hidden" style="padding:7px 12px; font-size:0.86rem;" onclick="importarProyectosLocalesACuenta()">Importar proyectos locales a mi cuenta</button>
-            <button type="button" class="btn btn-outline" style="padding:7px 12px; font-size:0.86rem;" onclick="exportarRespaldoJson()">Exportar respaldo (.json)</button>
-            <label class="btn btn-outline" style="padding:7px 12px; font-size:0.86rem; margin:0;">
-                Importar respaldo (.json)
-                <input type="file" accept=".json" style="display:none;" onchange="importarRespaldoJson(event)">
-            </label>
+            <span id="accionesPerfil" hidden><button class="btn btn-outline" onclick="respaldoPrivado()">Descargar respaldo cifrado</button> <button class="btn btn-primary" onclick="bloquearPerfil()">Bloquear perfil</button></span>
         </div>
     </div>
 
@@ -239,6 +235,23 @@
     <!-- ====================================================================== -->
     <!-- PANTALLA 1: INICIO                                                     -->
     <!-- ====================================================================== -->
+    <section class="panel" id="accesoLocal" hidden style="max-width:560px;margin:20px auto">
+      <h2>Tu espacio docente</h2>
+      <p>Abre tu perfil antes de crear o buscar proyectos. Los códigos K001, K002 y siguientes solo identifican proyectos dentro de tu perfil.</p>
+      <form onsubmit="event.preventDefault();abrirPerfil(event.submitter?.value||'abrir')" autocomplete="off">
+        <label class="field-label">Alias docente<input id="aliasLocal" required maxlength="80" placeholder="Elige un alias que recuerdes" autocomplete="off"></label>
+        <label class="field-label">Contraseña del perfil<input id="claveLocal" type="password" required minlength="14" placeholder="Mínimo 14 caracteres" autocomplete="off"></label>
+        <div class="dev-acciones"><button value="abrir" class="btn btn-primary">Abrir mi perfil</button><button value="crear" type="button" class="btn btn-secondary" onclick="document.getElementById('altaLocal').hidden=false">Crear perfil local</button></div>
+        <div id="altaLocal" hidden><label class="field-label">Repite la contraseña<input id="repiteLocal" type="password" autocomplete="new-password"></label>
+        <p>Guarda tu alias y elige una contraseña larga y única. No hay recuperación de contraseñas. Si borras los datos del navegador necesitarás tu respaldo cifrado.</p><button class="btn btn-primary" value="crear">Confirmar creación</button></div>
+        <details><summary>Restaurar un respaldo cifrado en otro navegador</summary>
+        <p>Usa el mismo alias y contraseña. Solo se restaura en un perfil nuevo.</p><input id="copiaLocal" type="file" accept=".json"><button value="restaurar" class="btn btn-outline">Restaurar</button></details>
+      </form>
+      <p id="avisoLocal" role="alert"></p>
+      <p class="help-text">Guardado cifrado solo en este navegador. En equipos compartidos usa seudónimos, cierra las impresiones y bloquea tu perfil al terminar. El bloqueo automático se activa tras 10 minutos de inactividad.</p>
+      <p id="legadoLocal" hidden>Hay datos de una versión anterior sin protección por perfil. Por privacidad no se abren ni se trasladan automáticamente. Conserva el navegador original para recuperarlos.</p>
+    </section>
+    <div id="laboratorio" hidden>
     <section id="vistaInicio" class="panel">
         <h2 style="margin-top:0; color:var(--primary);">Bienvenido/a al Laboratorio ProyectaEC</h2>
         <p style="margin-top:0; color:#334155;">Elige una opción para comenzar o retomar tu planificación:</p>
@@ -255,7 +268,7 @@
             <div class="home-card">
                 <div>
                     <h3>Continuar un proyecto guardado</h3>
-                    <p>Abre un proyecto existente desde la lista o búscalo por su código (ejemplo: <strong>K001</strong>) para recuperar equipos, guías, seguimiento y notas.</p>
+                    <p>Abre un proyecto de tu perfil o búscalo por su código (ejemplo: <strong>K001</strong>) para recuperar equipos, guías, seguimiento y notas.</p>
                 </div>
                 <button type="button" class="btn btn-secondary btn-lg" onclick="abrirVistaContinuar()">Continuar un proyecto guardado</button>
             </div>
@@ -431,11 +444,7 @@
         <div id="contenidoPestanaActiva"></div>
     </section>
 </div>
-<!-- SDKs de Firebase (se activan automáticamente solo cuando FIREBASE_CONFIG tiene apiKey) -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
+</div>
 <script>
 // ============================================================================
 // CONFIGURACIÓN EXTERNA (ADMINISTRADORA)
@@ -549,146 +558,132 @@ function normalizarCodigo(codigo) {
     return String(codigo || "").replace(/\s+/g, "").toUpperCase();
 }
 
-function leerProyectosLocalesSeguro() {
-    let lista = [];
-    try {
-        const rawActual = localStorage.getItem(STORAGE_KEY_UNIFICADA);
-        if (rawActual) {
-            const parsed = JSON.parse(rawActual);
-            if (Array.isArray(parsed)) lista = parsed;
-        }
-    } catch (e) {
-        console.error("Error leyendo almacenamiento local:", e);
-    }
-
-    // Migrar proyectos de claves anteriores sin duplicar ni sobrescribir
-    let huboMigracion = false;
-    CLAVES_LEGADO_MIGRACION.forEach(claveVieja => {
-        try {
-            const rawVieja = localStorage.getItem(claveVieja);
-            if (!rawVieja) return;
-            const arrVieja = JSON.parse(rawVieja);
-            if (!Array.isArray(arrVieja)) return;
-            arrVieja.forEach(p => {
-                if (p && p.id && p.codigo && !lista.some(x => x.id === p.id)) {
-                    lista.push(p);
-                    huboMigracion = true;
-                }
-            });
-        } catch (e) {}
-    });
-
-    if (huboMigracion) {
-        escribirProyectosLocalesSeguro(lista);
-    }
-    return lista;
+let perfil=null, cola=Promise.resolve(), bloqueoTimer, abriendo=false;
+const utf=new TextEncoder();
+const azar=n=>crypto.getRandomValues(new Uint8Array(n));
+function codifica(bytes){
+ let cadena="";
+ for(let i=0;i<bytes.length;i+=16384)cadena+=String.fromCharCode(...bytes.subarray(i,i+16384));
+ return btoa(cadena);
 }
-
-function escribirProyectosLocalesSeguro(lista) {
-    try {
-        localStorage.setItem(STORAGE_KEY_UNIFICADA, JSON.stringify(lista));
-        // Verificación real de lectura posterior para garantizar persistencia
-        const verificacion = localStorage.getItem(STORAGE_KEY_UNIFICADA);
-        if (!verificacion) return false;
-        const parsed = JSON.parse(verificacion);
-        return Array.isArray(parsed);
-    } catch (e) {
-        console.error("Error escribiendo en localStorage:", e);
-        return false;
-    }
+const decodifica=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function clavePerfil(frase,sal,id){
+ const base=await crypto.subtle.importKey("raw",utf.encode(frase),"PBKDF2",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",iterations:600000,salt:utf.encode(id+"."+sal)},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
 }
-
-async function sincronizarListaProyectos() {
-    const locales = leerProyectosLocalesSeguro();
-
-    if (firebaseHabilitado && dbService && usuarioDocente) {
-        try {
-            const snap = await dbService
-                .collection("docentes")
-                .doc(usuarioDocente.uid)
-                .collection("proyectos")
-                .get();
-            const remotos = snap.docs.map(doc => doc.data());
-            proyectosCache = remotos;
-            actualizarBotonImportarLocales(locales, remotos);
-            return proyectosCache;
-        } catch (err) {
-            console.error("Error leyendo Firestore:", err);
-            proyectosCache = locales;
-            return proyectosCache;
-        }
-    } else {
-        proyectosCache = locales;
-        return proyectosCache;
-    }
+async function sellar(clave,sal,lista){
+ const iv=azar(12);
+ const datos=await crypto.subtle.encrypt({name:"AES-GCM",iv},clave,utf.encode(JSON.stringify(lista)));
+ return JSON.stringify({version:1,sal,iv:codifica(iv),datos:codifica(new Uint8Array(datos))});
 }
-
-function actualizarBotonImportarLocales(locales, remotos) {
-    const btn = document.getElementById("btnImportarLocalACloud");
-    if (!btn) return;
-    if (!firebaseHabilitado || !usuarioDocente) {
-        btn.classList.add("hidden");
-        return;
-    }
-    const pendientesImportar = locales.filter(loc => !remotos.some(rem => rem.id === loc.id));
-    if (pendientesImportar.length > 0) {
-        btn.textContent = `Importar ${pendientesImportar.length} proyecto(s) local(es) a mi cuenta`;
-        btn.classList.remove("hidden");
-    } else {
-        btn.classList.add("hidden");
-    }
+async function abrirDatos(clave,paquete){
+ const claro=await crypto.subtle.decrypt({name:"AES-GCM",iv:decodifica(paquete.iv)},clave,decodifica(paquete.datos));
+ const lista=JSON.parse(new TextDecoder().decode(claro));
+ if(!Array.isArray(lista))throw Error();
+ return lista;
 }
-
-async function importarProyectosLocalesACuenta() {
-    if (!firebaseHabilitado || !dbService || !usuarioDocente) return;
-    const locales = leerProyectosLocalesSeguro();
-    const snap = await dbService.collection("docentes").doc(usuarioDocente.uid).collection("proyectos").get();
-    const remotos = snap.docs.map(d => d.data());
-
-    const porImportar = locales.filter(loc => !remotos.some(rem => rem.id === loc.id));
-    if (porImportar.length === 0) {
-        alert("Todos los proyectos locales ya están sincronizados en tu cuenta.");
-        return;
-    }
-
-    let importadosOk = 0;
-    for (const p of porImportar) {
-        // Evitar colisión de código dentro de la cuenta docente
-        let codigoFinal = normalizarCodigo(p.codigo);
-        if (remotos.some(r => normalizarCodigo(r.codigo) === codigoFinal)) {
-            codigoFinal = generarCodigoProyectoUnico([...remotos, ...porImportar]);
-        }
-        const copia = {
-            ...p,
-            codigo: codigoFinal,
-            docenteUid: usuarioDocente.uid,
-            actualizadoEn: new Date().toISOString()
-        };
-        await dbService
-            .collection("docentes")
-            .doc(usuarioDocente.uid)
-            .collection("proyectos")
-            .doc(copia.id)
-            .set(copia);
-        remotos.push(copia);
-        importadosOk++;
-    }
-
-    await sincronizarListaProyectos();
-    renderizarListaProyectosGuardados();
-    alert(`Se importaron ${importadosOk} proyecto(s) a tu cuenta docente sin sobrescribir los existentes.`);
+async function iniciarPerfil(alias,frase,modo,copia){
+ if(!alias.trim()||frase.length<14)throw Error();
+ const id="pec_privado_1_"+codifica(new Uint8Array(await crypto.subtle.digest("SHA-256",utf.encode(alias.trim().normalize("NFC").toLowerCase()))));
+ const previo=localStorage.getItem(id);
+ if(modo!=="abrir"&&previo!==null)throw Error();
+ const paquete=modo==="crear"?{sal:codifica(azar(16))}:JSON.parse(modo==="restaurar"?copia:previo);
+ const clave=await clavePerfil(frase,paquete.sal,id);
+ const lista=modo==="crear"?[]:await abrirDatos(clave,paquete);
+ const base=modo==="abrir"?previo:await sellar(clave,paquete.sal,lista);
+ if(localStorage.getItem(id)!==previo)throw Error();
+ if(modo!=="abrir") localStorage.setItem(id,base);
+ perfil={id,clave,sal:paquete.sal,base};
+ proyectosCache=lista;
 }
-
-// ============================================================================
+async function abrirPerfil(modo){
+ if(abriendo||perfil)return;
+ abriendo=true;
+ const el=id=>document.getElementById(id);
+ try{
+ const frase=el("claveLocal").value;
+ if(modo==="crear"&&frase!==el("repiteLocal").value){el("avisoLocal").textContent="Las contraseñas no coinciden.";return;}
+ el("avisoLocal").textContent="Comprobando perfil…";
+ await iniciarPerfil(el("aliasLocal").value,frase,modo,modo==="restaurar"?await el("copiaLocal").files[0].text():null);
+ el("accesoLocal").hidden=true;
+ el("laboratorio").hidden=false;
+ el("headerAccountSummary").textContent="Perfil local · "+el("aliasLocal").value.trim();
+ el("aliasLocal").value="";
+ el("storageBannerText").textContent="Guardado local cifrado. Descarga tu respaldo antes de cambiar de equipo.";
+ el("accionesPerfil").hidden=false;
+ irAInicio();
+ renovarBloqueo();
+ }catch{
+ el("avisoLocal").textContent="No se pudo abrir el perfil. Revisa el alias y la contraseña. Para crear o restaurar, usa un alias que no esté ocupado en este navegador.";
+ }finally{abriendo=false;el("claveLocal").value="";el("repiteLocal").value="";}
+}
+function renovarBloqueo(){
+ if(!perfil)return;
+ clearTimeout(bloqueoTimer);
+ bloqueoTimer=setTimeout(()=>bloquearPerfil(true),600000);
+}
+async function bloquearPerfil(auto=false){
+ document.getElementById("laboratorio").hidden=true;
+ clearTimeout(timerAutoguardado);
+ const ok=!proyectoActivo||await guardarProyectoEnAlmacenamiento(proyectoActivo);
+ await cola;
+ if(!ok&&!auto&&!confirm("No se pudo guardar el último cambio. ¿Cerrar de todos modos?")){document.getElementById("laboratorio").hidden=false;renovarBloqueo();return;}
+ try{sessionStorage.removeItem(SESSION_NAV_KEY);}catch{}
+ document.getElementById("laboratorio").replaceChildren();
+ perfil=null;proyectosCache=[];proyectoActivo=null;
+ location.reload();
+}
+async function respaldoPrivado(){
+ if(!perfil)return;
+ if(proyectoActivo&&!await guardarProyectoEnAlmacenamiento(proyectoActivo))return;
+ await cola;
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([perfil.base],{type:"application/json"}));
+ a.download="ProyectaEC-cifrado-"+new Date().toISOString().slice(0,10)+".json";
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+async function sincronizarListaProyectos(){
+ if(!firebaseHabilitado)return perfil?proyectosCache:[];
+ const uid=usuarioDocente?.uid;
+ if(!uid)return [];
+ const snap=await dbService.collection("docentes").doc(uid).collection("proyectos").get({source:"server"});
+ if(uid===usuarioDocente?.uid)proyectosCache=snap.docs.map(doc=>doc.data());
+ return proyectosCache;
+}
+function guardarPrivado(p){
+ const actual=perfil;
+ const instantanea=JSON.parse(JSON.stringify(p));
+ cola=cola.then(async()=>{
+ if(!actual||perfil!==actual)return false;
+ const lista=[instantanea,...proyectosCache.filter(x=>x.id!==instantanea.id)];
+ const cifrado=await sellar(actual.clave,actual.sal,lista);
+ if(localStorage.getItem(actual.id)!==actual.base)throw Error();
+ localStorage.setItem(actual.id,cifrado);
+ actual.base=cifrado;proyectosCache=lista;
+ mostrarEstadoGuardado("saved","Guardado en tu perfil cifrado");
+ return true;
+ }).catch(()=>{mostrarEstadoGuardado("error","No se guardó. Comprueba el espacio y evita editar el perfil en otra pestaña.");return false;});
+ return cola;
+}
 // 2. INICIALIZACIÓN Y GESTIÓN DE CUENTA DOCENTE (FIREBASE)
 // ============================================================================
 window.addEventListener("DOMContentLoaded", async () => {
+    if(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId){
+      try{
+        for(const sdk of ["app","auth","firestore"])await new Promise((resolve,reject)=>{
+          const tag=document.createElement("script");
+          tag.src="https://www.gstatic.com/firebasejs/10.12.2/firebase-"+sdk+"-compat.js";
+          tag.onload=resolve;tag.onerror=reject;document.head.appendChild(tag);
+        });
+      }catch{document.getElementById("storageBannerText").textContent="No se pudo conectar con las cuentas. Vuelve a intentarlo.";return;}
+    }
     const tieneConfigFirebase = Boolean(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId && typeof firebase !== "undefined");
 
     if (tieneConfigFirebase) {
         try {
             firebase.initializeApp(FIREBASE_CONFIG);
             authService = firebase.auth();
+            await authService.setPersistence(firebase.auth.Auth.Persistence.SESSION);
             dbService = firebase.firestore();
             firebaseHabilitado = true;
 
@@ -697,6 +692,11 @@ window.addEventListener("DOMContentLoaded", async () => {
             document.getElementById("storageBannerText").innerHTML = "<strong>Almacenamiento:</strong> Inicia sesión en tu cuenta docente para guardar y recuperar proyectos desde cualquier equipo.";
 
             authService.onAuthStateChanged(async (user) => {
+                clearTimeout(timerAutoguardado);
+                document.getElementById("laboratorio").hidden=!user;
+                proyectoActivo=null;proyectosCache=[];
+                document.getElementById("contenidoPestanaActiva").replaceChildren();
+                document.getElementById("listaProyectosContainer").replaceChildren();
                 if (user) {
                     usuarioDocente = { uid: user.uid, email: user.email };
                     document.getElementById("headerAccountSummary").innerHTML = `<strong>Docente:</strong> ${escaparHtml(user.email)}`;
@@ -708,8 +708,8 @@ window.addEventListener("DOMContentLoaded", async () => {
                     document.getElementById("btnCloudLogout").classList.remove("hidden");
                 } else {
                     usuarioDocente = null;
-                    document.getElementById("headerAccountSummary").innerHTML = "<strong>Cuenta docente:</strong> Sesión no iniciada (modo local activo).";
-                    document.getElementById("storageBannerText").innerHTML = "Guardado en este navegador. Abre <strong>Cuenta docente</strong> para sincronizar entre dispositivos.";
+                    document.getElementById("headerAccountSummary").innerHTML = "<strong>Cuenta docente:</strong> Inicia sesión para continuar.";
+                    document.getElementById("storageBannerText").innerHTML = "Abre <strong>Cuenta docente</strong> para sincronizar entre dispositivos.";
                     document.getElementById("btnAbrirCuentaCloud").textContent = "Iniciar sesión docente";
                     document.getElementById("cloudLoginFields").classList.remove("hidden");
                     document.getElementById("btnCloudLogin").classList.remove("hidden");
@@ -726,14 +726,16 @@ window.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
-    // Modo local cuando Firebase aún no está configurado (mensaje limpio sin botones técnicos)
-    const msgLocal = "Puedes guardar proyectos en este navegador. El acceso desde otros dispositivos todavía no está habilitado.";
-    document.getElementById("headerAccountSummary").textContent = msgLocal;
-    document.getElementById("storageBannerText").textContent = msgLocal;
-    await sincronizarListaProyectos();
-    restaurarNavegacionTrasRecarga();
+    if(FIREBASE_CONFIG.apiKey)return;
+    document.querySelectorAll("#laboratorio input,#laboratorio textarea").forEach(x=>x.autocomplete="off");
+    document.getElementById("accesoLocal").hidden=false;
+    try{
+      document.getElementById("legadoLocal").hidden=![STORAGE_KEY_UNIFICADA,...CLAVES_LEGADO_MIGRACION].some(k=>localStorage.getItem(k));
+      if(!window.crypto?.subtle)throw Error();
+    }catch{document.getElementById("avisoLocal").textContent="Necesitas un navegador con almacenamiento y cifrado disponibles. Abre la versión HTTPS.";}
+    for(const ev of ["keydown","pointerdown","input","scroll"])window.addEventListener(ev,renovarBloqueo,{passive:true});
+    window.addEventListener("pageshow",ev=>{if(ev.persisted)location.reload();});
 });
-
 function alternarPanelCuentaCloud() {
     if (!firebaseHabilitado) return;
     document.getElementById("panelCuentaCloud").classList.toggle("hidden");
@@ -772,11 +774,13 @@ async function registrarDocente() {
 async function cerrarSesionDocente() {
     if (!firebaseHabilitado || !authService) return;
     await authService.signOut();
+    location.reload();
     proyectoActivo = null;
     irAInicio();
 }
 
 function guardarEstadoNavegacion() {
+    if(!usuarioDocente)return;
     try {
         sessionStorage.setItem(SESSION_NAV_KEY, JSON.stringify({
             proyectoId: proyectoActivo ? proyectoActivo.id : null,
@@ -828,6 +832,7 @@ function irAInicio() {
 }
 
 async function abrirVistaContinuar() {
+    if(!perfil&&!usuarioDocente)return;
     ocultarVistas();
     document.getElementById("vistaContinuar").classList.remove("hidden");
     await sincronizarListaProyectos();
@@ -885,7 +890,7 @@ function actualizarSugerenciasTitulosWizard() {
     const titulos = materias.length === 0
         ? [""]
         : [
-            `Ecuador en Cifras y Letras (${grado} EGB — ${materias.join(" + ")})`,
+            `${grado==="5to"?"Pequeños observadores del Ecuador":grado==="6to"?"Ecuador en datos y decisiones":"Ecuador en Cifras y Letras"} (${grado} EGB — ${materias.join(" + ")})`,
             `Exploradores de las Cuatro Regiones (${materias.map(nombreArea).join(" y ")})`,
             `Saberes, Ciencia y Territorio del Ecuador (${grado} EGB)`
         ];
@@ -957,14 +962,19 @@ function renderizarFormularioGruposWizard() {
         });
     }
     draftWizard.gruposConfig = draftWizard.gruposConfig.slice(0, num);
+    draftWizard.gruposConfig.forEach((g,i)=>{
+        g.retoIdx=retosEGB[draftWizard.grado]?i:null;
+        g.tema=retosEGB[draftWizard.grado]?.[i][0]||ENFOQUES_REGIONALES[i].tema;
+        g.productoFinal=planEquipo(draftWizard,g).titulo;
+    });
 
     cont.innerHTML = draftWizard.gruposConfig.map((g, idx) => `
         <div class="group-config-card">
             <h4>${g.letra} — ${g.enfoque} (${g.tema})</h4>
             <div class="form-grid">
                 <div class="form-group" style="margin:0;">
-                    <label class="field-label">Integrantes del equipo · Escribe la cantidad o los nombres separados por comas o saltos de línea.</label>
-                    <textarea rows="2" id="wizGrpInt_${idx}" aria-label="Integrantes" placeholder="Escribe 5 o un nombre por línea" oninput="this.nextElementSibling.textContent=listaInicial(this.value).length+' integrantes'">${escaparHtml(g.integrantes)}</textarea><small>${listaInicial(g.integrantes).length} integrantes</small>
+                    <label class="field-label">Integrantes del equipo · Por privacidad, usa una cantidad o códigos como A1, A2 y A3 separados por comas o saltos de línea.</label>
+                    <textarea rows="2" id="wizGrpInt_${idx}" aria-label="Integrantes" placeholder="Escribe 5 o un código por línea" oninput="this.nextElementSibling.textContent=listaInicial(this.value).length+' integrantes'">${escaparHtml(g.integrantes)}</textarea><small>${listaInicial(g.integrantes).length} integrantes</small>
                 </div>
                 <div class="form-group" style="margin:0;">
                     <label class="field-label">Roles asignados:</label>
@@ -1067,7 +1077,7 @@ async function finalizarYGenerarProyecto() {
             return {
                 letra: cfg.letra,
                 enfoque: cfg.enfoque,
-                tema: cfg.tema,
+                tema: cfg.tema, retoIdx: cfg.retoIdx??null,
                 productoFinal: planEquipo(draftWizard,cfg).titulo,
                 integrantes: cfg.integrantes,
                 roles: cfg.roles,
@@ -1136,14 +1146,7 @@ async function guardarProyectoEnAlmacenamiento(proyecto) {
     proyecto.actualizadoEn = new Date().toISOString();
     mostrarEstadoGuardado("saving", "Guardando…");
 
-    // 1. Actualizar caché en memoria y almacenamiento local verificado
-    const listaLocal = leerProyectosLocalesSeguro();
-    const idxLoc = listaLocal.findIndex(p => p.id === proyecto.id);
-    if (idxLoc >= 0) listaLocal[idxLoc] = proyecto;
-    else listaLocal.unshift(proyecto);
-
-    const okLocal = escribirProyectosLocalesSeguro(listaLocal);
-
+    if(!firebaseHabilitado)return guardarPrivado(proyecto);
     // 2. Si hay cuenta Firebase iniciada, guardar en Firestore y verificar
     if (firebaseHabilitado && dbService && usuarioDocente) {
         try {
@@ -1165,14 +1168,7 @@ async function guardarProyectoEnAlmacenamiento(proyecto) {
         }
     }
 
-    if (okLocal) {
-        proyectosCache = listaLocal;
-        mostrarEstadoGuardado("saved", "Proyecto guardado");
-        return true;
-    } else {
-        mostrarEstadoGuardado("error", `No se pudo guardar <button type="button" class="btn btn-outline" style="padding:2px 8px; font-size:0.8rem;" onclick="guardarProyectoActualManual()">Reintentar</button>`);
-        return false;
-    }
+    return false;
 }
 
 function programarAutoguardado() {
@@ -1276,42 +1272,6 @@ function reutilizarGruposDeProyecto(id) {
     });
 }
 
-function exportarRespaldoJson() {
-    const blob = new Blob([JSON.stringify(proyectosCache, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `ProyectaEC_Respaldo_${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-}
-
-function importarRespaldoJson(event) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-        try {
-            const importados = JSON.parse(e.target.result);
-            if (!Array.isArray(importados)) throw new Error("Formato de archivo no válido.");
-            let agregados = 0;
-            for (const p of importados) {
-                if (p && p.id && p.codigo && Array.isArray(p.grupos)) {
-                    await guardarProyectoEnAlmacenamiento(p);
-                    agregados++;
-                }
-            }
-            await sincronizarListaProyectos();
-            renderizarListaProyectosGuardados();
-            alert(`Copia de respaldo importada correctamente (${agregados} proyecto(s) procesado(s)).`);
-        } catch (err) {
-            alert("No se pudo importar el archivo: " + err.message);
-        }
-    };
-    reader.readAsText(file);
-}
-
-// ============================================================================
 // 5. ESPACIO DE TRABAJO DEL PROYECTO ACTIVO (4 SESIONES × 50 MIN Y CORREO LIMPIO)
 // ============================================================================
 function construirEstructura4Sesiones(materias, grupoObj) {
@@ -1790,7 +1750,72 @@ async function enviarEvaluacionPorCorreo() {
 // 6. AVANCE NO DESTRUCTIVO A FASES 2 Y 3 (DESARROLLO Y SOCIALIZACIÓN)
 // ============================================================================
 // Propuestas complementarias de Ecuador en acción, filtradas por las asignaturas del proyecto.
+// Datos simulados para interpretar registros y proponer mejoras en la escuela.
+const retosEGB={
+ "5to":[
+ ["Del cacao a la semilla","Secuencia ilustrada del cacao","El grupo de la Costa abrió una mazorca de muestra. Separó las semillas y preparó recipientes con tierra para observar la germinación.","semillas sembradas",12,18,"etiquetar cada recipiente con su fecha","¿Qué pasos siguieron desde la mazorca hasta la siembra?"],
+ ["Huerto de la Sierra","Calendario de riego de la papa","En el huerto escolar de la Sierra, dos equipos revisaron la humedad de la tierra y anotaron cada visita. Algunas plantas se revisaron dos veces y otras quedaron sin revisar.","revisiones del suelo",16,24,"organizar turnos por surco","¿Cómo evitarían que un surco quede sin revisar?"],
+ ["Huellas en la selva","Álbum de rastros de la Amazonía","En un sendero amazónico, el equipo dibujó huellas en el barro sin seguir a los animales. Una misma huella podía aparecer en varios dibujos.","dibujos de huellas",9,15,"anotar el lugar de cada dibujo","¿Por qué contar dibujos no indica cuántos animales hay?"],
+ ["Playa sin residuos","Afiche de cuidado de una playa insular","En una jornada escolar de Galápagos se registraron envolturas olvidadas en la arena. Los visitantes propusieron llevar una bolsa para regresar con sus residuos.","envolturas registradas",20,11,"recordar al inicio del recorrido que cada visitante retire sus residuos","¿Qué mensaje pondrían a la entrada de la playa?"],
+ ["Semillas del Ecuador","Mural de intercambio de semillas","Cuatro aulas prepararon sobres de semillas para una feria simulada de las regiones del Ecuador. Algunos sobres tenían el nombre de la planta, pero faltaba la región de origen.","sobres con región identificada",14,25,"añadir símbolos para cada región","¿Qué dos datos necesita una etiqueta para reconocer el origen?"]
+ ],
+ "6to":[
+ ["Agua en la huerta costera","Informe visual de ahorro de agua","Una huerta de la Costa ensayó dos formas de riego en parcelas del mismo tamaño. El primer registro corresponde a una manguera y el segundo a un sistema de goteo. El equipo quiere comprobar si las plantas reciben suficiente agua.","litros utilizados",80,60,"comparar también la humedad del suelo","¿Qué dato adicional necesitan antes de recomendar un método?"],
+ ["Senderos del páramo","Plano de una ruta de bajo impacto","Una brigada de la Sierra registró pasos fuera del sendero del páramo antes y después de instalar señales. El total de visitantes no se anotó. El curso quiere evitar que se pise la vegetación.","salidas del sendero",40,20,"contar visitantes además de salidas","¿Qué otra causa podría explicar la diferencia entre los dos registros?"],
+ ["Biblioteca de sonidos amazónicos","Catálogo ilustrado de paisajes sonoros","Un curso comparó grabaciones realizadas a la misma hora en dos lugares de la Amazonía. En el segundo lugar se escuchaban motores. Contaron sonidos de aves, pero una sola ave puede cantar muchas veces.","cantos registrados",60,45,"repetir las grabaciones varias mañanas","¿Por qué los cantos no equivalen al número de aves?"],
+ ["Luz y costa insular","Propuesta de iluminación para una playa","Dos equipos observaron desde un mirador cuántas luces se veían desde una playa de Galápagos. En la segunda prueba se orientaron varias lámparas hacia el suelo. El curso busca reducir la luz dirigida a la arena.","luces visibles",32,8,"comparar las mismas lámparas a la misma hora","¿Qué condiciones deben mantenerse para comparar las pruebas?"],
+ ["Feria de las cuatro regiones","Panel de decisiones sobre empaques","En una feria escolar de productos ecuatorianos, las aulas probaron envoltorios reutilizables. En la segunda jornada quedaron menos empaques desechables. Se desconoce si asistió la misma cantidad de personas.","empaques desechables",100,60,"anotar la asistencia en cada jornada","¿Basta con dos conteos para atribuir el cambio al nuevo envoltorio?"]
+ ]};
+function retoNivel(grado,i){
+ const [tema,titulo,lectura,unidad,a,b,accion,pregunta]=retosEGB[grado][i];
+ const simple=grado==="5to",cambio=Math.abs(a-b),dato=a+" y "+b+" ("+unidad+")";
+ const tareas=[simple?"Escriban tres frases en orden con inicio, acción y resultado.":"Escriban una recomendación con dos evidencias y una limitación de los registros.",
+ simple?"Representen los dos conteos con barras y calculen la diferencia.":"Dibujen dos barras y calculen el porcentaje de reducción respecto al primer registro.",
+ "Distingan una observación sobre el ambiente de una explicación que falta comprobar.",
+ "Identifiquen a quién afecta la situación y propongan una responsabilidad para la comunidad.",
+ "Creen dos símbolos que distingan los registros y expliquen su significado."];
+ return {tema,titulo,lectura,unidad,a,b,accion,pregunta,dato,tareas,simple,resultado:simple?cambio+" de diferencia":cambio+" ÷ "+a+" × 100 = "+(100*cambio/a)+" %"};
+}
+function planNivel(p,g){
+ const r=retoNivel(p.grado,g.retoIdx);
+ const areas=materiasDelProyecto(p).map(a=>({area:nombreArea(a),tarea:r.tareas[areasProyecto.indexOf(a)]}));
+ return {tema:r.tema,titulo:r.titulo,tipo:"panel",areas,meta:"Preparen un recurso para la feria escolar sobre «"+r.tema+"». Expliquen el problema y valoren la propuesta de "+r.accion+".",
+ preguntas:[r.pregunta,"¿Qué muestran los dos registros de la guía sobre "+r.unidad+"?"],
+ boceto:"Planifiquen el título, la ubicación de los dos registros y la propuesta del equipo.",
+ revision:["Se distingue el primer registro del segundo.","La propuesta se apoya en lo observado y respeta los datos del caso."],
+ mejora:"¿Qué cambiaron para explicar mejor su propuesta sobre «"+r.tema+"»?",
+ pistas:[r.pregunta+" Expliquen cómo organizaron los datos en su producto.","Incluimos el texto escrito y explicamos su mensaje.","Mostramos el gráfico y explicamos "+(r.simple?"la diferencia entre los conteos.":"cómo calculamos el porcentaje de reducción."),"Distinguimos una observación ambiental de una hipótesis.","Indicamos quién puede actuar en la comunidad y cómo.","Explicamos los símbolos de cada registro.", "¿Qué opinan de la idea de "+r.accion+"?"]};
+}
+function bancoNivel(grado,roles){
+ return retosEGB[grado].map((_,i)=>{
+ const r=retoNivel(grado,i);
+ const guiasPorMateria={};
+ areasProyecto.forEach((area,k)=>{
+ const preguntas=[
+ ["¿Qué se contó?",r.unidad,"promesas de compra","horas de clase"],
+ ["¿Cuál es el primer registro?",r.a,r.b,r.a+r.b],
+ ["¿Cuál es el segundo registro?",r.b,r.a,r.a+r.b],
+ ["¿Cómo cambió el conteo?",r.b>r.a?"Aumentó":"Disminuyó","Se mantuvo igual",r.b>r.a?"Disminuyó":"Aumentó"],
+ ["¿Qué permite comparar los registros?","Usan la misma unidad","Están en orden alfabético","Tienen títulos iguales"],
+ ["¿Qué información se puede verificar?","Los dos conteos","El resultado del próximo registro","La opinión de cada visitante"]];
+ const mcq=preguntas.map(([enunciado,...ops],j)=>{
+ const pos=(i+j+k)%3;ops.splice(pos,0,ops.shift());
+ return {num:"Ítem "+(j+3),enunciado,opciones:ops.map((v,n)=>"ABC"[n]+") "+v)};
+ });
+ guiasPorMateria[area]=armarGuiaViable4Sesiones({asignatura:nombreArea(area),objetivo:r.tareas[k],preguntaCentral:r.pregunta,materiales:"Papel, lápiz, regla y colores.",rolesEquipo:roles,
+ previos:["¿Qué sabes sobre «"+r.tema+"»?","¿Qué dato registrarías para investigar el problema?"],
+ procedenciaTexto1:"Caso escolar ficticio · "+r.tema,lecturaCompleta:"<p>"+r.lectura+"</p><p>La bitácora muestra dos registros en orden. El primero fue de "+r.a+" y el segundo de "+r.b+". Ambos cuentan "+r.unidad+".</p>",
+ glosario:[{term:"Registro",def:"Dato anotado durante una observación."},{term:"Evidencia",def:"Dato que permite respaldar una idea."},{term:"Propuesta",def:"Acción que se sugiere para mejorar una situación."}],
+ preguntasMcq:mcq,itemInferencia:r.pregunta,procedenciaTexto2:"Propuesta simulada del consejo estudiantil",texto2Completo:"El consejo propone "+r.accion+". Para saber si la idea funciona, sugiere hacer un tercer registro de "+r.unidad+" y explicar las condiciones de la observación. Todavía no dispone del resultado.",
+ criteriosComparacion:["Quién registra o propone","Dato disponible o pendiente","Acción realizada o propuesta"],itemArgumentacion:"¿Apoyas la propuesta del consejo? Usa un dato de la bitácora y una idea del consejo.",
+ aplicacionHtml:["12. Elige la información que necesitas para tu trabajo.", "13. "+r.tareas[k],"14. Explica cómo incorporarás tu aporte al producto «"+r.titulo+"»."].map((v,n)=>"<p>"+v+"</p>"+'<div class="write-lines"></div>'.repeat(n===1?6:2)).join("")});
+ });
+ return {letra:LETRAS_GRUPOS[i],enfoque:ENFOQUES_REGIONALES[i].region,guiasPorMateria};
+ });
+}
+
 function planEquipo(p,g){
+    if(Number.isInteger(g.retoIdx)&&retosEGB[p.grado])return planNivel(p,g);
     const lengua=materiasDelProyecto(p).includes("Lengua y Literatura");
     const region=g.enfoque;
     let plan;
@@ -1860,6 +1885,7 @@ function materiasDelProyecto(p) {
     return areasProyecto.filter(area => p.materias.includes(area) || p.materias.includes(nombreArea(area)));
 }
 const funcionesProducto = {
+ panel:[["Investigación","Identifico el problema y las dos fuentes."],["Registro","Reviso ambos datos y sus unidades."],["Diseño","Distribuyo las evidencias y las ilustraciones."],["Revisión","Compruebo que la propuesta se apoye en los registros."]],
  leyenda:[["Investigación","Verifico los datos de la liana en la guía."],["Escritura","Redacto el inicio, el conflicto y el desenlace."],["Ilustración","Dibujo al personaje junto a la uña de gato."],["Edición","Distingo los datos de la planta y los hechos inventados."]],
  mascara:[["Investigación","Investigo los motivos de Tigua y explico el que elegimos."],["Medidas y dibujo","Mido el ancho y el alto de la base y trazo la plantilla."],["Modelado","Construyo la base y doy relieve a los rasgos del personaje."],["Pintura y texto","Pinto los detalles y escribo qué representa la máscara."]],
  maqueta:[["Investigación","Verifico con las fuentes qué partes debemos representar."],["Plano y medidas","Mido la base y dibujo dónde irá cada pieza."],["Construcción","Armo y fijo las piezas siguiendo el plano."],["Redacción","Escribo los rótulos y preparo el texto que explica el modelo."]],
@@ -1886,6 +1912,7 @@ function integrantesFijos(g) {
     return previo ? previo.compromisos.map((c,i)=>c.nombre || "Integrante "+(i+1)) : [];
 }
 const criteriosDeProducto = {
+    panel:["Evidencia y propuesta","El producto distingue ambos registros y sustenta una propuesta con ellos.","Presenta ambos registros y una propuesta con explicación parcial.","Presenta un registro y una idea poco conectada.","Muestra fragmentos sin distinguir la propuesta de los datos."],
     leyenda:["Leyenda de la uña de gato","La narración explica las espinas con fantasía, resuelve el conflicto e integra el cuidado de la raíz.","La historia tiene tres momentos y relaciona la planta con el conflicto.","Falta resolver el conflicto o explicar la función de la planta.","Presenta ideas sueltas sin una historia sobre la liana."],
     maqueta:["Representación espacial","Las piezas y los rótulos permiten identificar las partes y explicar cómo se relacionan.","Las partes principales están ubicadas y rotuladas, aunque una relación queda poco clara.","Se reconocen algunas partes, pero su ubicación o rotulación confunde.","El modelo presenta piezas aisladas sin relación identificable."],
     mascara:["Diseño de la máscara","La forma, el relieve y los acabados permiten reconocer el personaje y justifican el diseño elegido.","El personaje se reconoce y el diseño corresponde al boceto con detalles menores pendientes.","Se distinguen algunos rasgos, pero faltan elementos importantes del diseño.","El boceto apenas se refleja en la pieza elaborada."],
@@ -2153,7 +2180,7 @@ function datosSocial(){
  const nombres=integrantesFijos(g).map((n,i)=>g.nombresHoja?.[i]||n);
  const s=g.socializacionEC??={modalidad:p.fasesPosteriores?.socializacion?.modalidad||"Casa abierta",fecha:p.fasesPosteriores?.socializacion?.fechaPresentacion||"",textos:{},niveles:{}};
  const clave=plan.tipo==="mascara"?"sierra":plan.tipo==="mapa"?"mapa":plan.tipo!=="maqueta"?"amazonia":plan.tema.startsWith("Costa")?"costa":"islas";
- const frases=pistasEquipo[clave], areas=materiasDelProyecto(p);
+ const frases=plan.pistas||pistasEquipo[clave], areas=materiasDelProyecto(p);
  s.niveles??={};
  s.guion??={niveles:{}};
  const materias=new Intl.ListFormat("es").format(areas.map(nombreArea));
@@ -2323,6 +2350,7 @@ function abrirVentanaImpresionLista(tituloDoc, htmlCuerpo, esHorizontal) {
     </style>
 </head>
 <body>
+<style>[hidden]{display:none!important}#accesoLocal input{display:block;width:100%;margin:6px 0 16px}</style>
     <div class="no-print-bar">
         <span>Vista lista para imprimir o guardar como PDF (${esHorizontal ? "Horizontal A4" : "Vertical A4"}).</span>
         <button onclick="window.print()" style="background:#1e3a8a; color:#ffffff; border:none; padding:7px 14px; border-radius:6px; font-weight:bold; cursor:pointer;">Imprimir o guardar como PDF</button>
@@ -2509,7 +2537,10 @@ function imprimirSeguimientoCompletoGrupo() {
 
 function imprimirSolucionarioGrupo() {
     const g = proyectoActivo.grupos[grupoActivoIdx];
-    const solGrupo = SOLUCIONARIO_DOCENTE[g.letra] || {};
+    const solGrupo = Number.isInteger(g.retoIdx)&&retosEGB[proyectoActivo.grado]?Object.fromEntries(areasProyecto.map((a,k)=>{
+       const r=retoNivel(proyectoActivo.grado,g.retoIdx);
+       return [a,Array.from({length:6},(_,j)=>(j+3)+"."+"ABC"[(g.retoIdx+j+k)%3]).join(" · ")+" — "+r.dato+". "+(k===1?r.resultado+". ":"")+r.tareas[k]+" Comprobar que distingan los registros de la propuesta de "+r.accion+"."];
+    })):SOLUCIONARIO_DOCENTE[g.letra] || {};
     const bloques = proyectoActivo.materias.map(m => `
         <div class="sec-box no-break">
             <div class="sec-title">CLAVES Y ORIENTACIONES — ${escaparHtml(nombreArea(m).toUpperCase())}</div>
@@ -2636,6 +2667,7 @@ function obtenerDatosGrupos(grado) {
         { rol: "Sintetizador/a", tarea: "Redacta hallazgos para Fase 2." }
     ];
 
+    if(retosEGB[grado])return bancoNivel(grado,rolesBase);
     const datos = [
         {
             letra: "Grupo A", enfoque: "Región Litoral o Costa",
