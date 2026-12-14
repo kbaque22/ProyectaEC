@@ -1593,7 +1593,7 @@ function renderizarPestanaEvaluacion() {
     // Sección de correo: si NO hay servicio conectado, se oculta el formulario y se muestra solo el aviso limpio
     const correoConectado = Boolean(EMAIL_SERVICE_URL && EMAIL_SERVICE_URL.trim() !== "");
     const bloqueCorreoHtml = !correoConectado
-        ? `<p style="margin:10px 0 0 0; color:#334155;">El envío por correo todavía no está disponible. Puedes imprimir o guardar tu evaluación en PDF.</p>`
+        ? botonInstitucional('investigacion')
         : `
             <div style="margin-top:10px;">
                 <button type="button" class="btn btn-secondary" onclick="alternarPanelCorreo()">Enviar evaluación por correo</button>
@@ -1700,6 +1700,55 @@ function actualizarCampoRubrica(campo, valor) {
     programarAutoguardado();
 }
 
+function botonInstitucional(tipo,i=-1){
+ return ` <button type="button" class="btn btn-outline" style="margin-top:8px" onclick="prepararInstitucional('${tipo}',${i})">Preparar correo institucional</button>`;
+}
+function borradorInstitucional(tipo,i){
+ const p=proyectoActivo,g=p.grupos[grupoActivoIdx];
+ const fase={investigacion:"Investigación",desarrollo:"Desarrollo individual",revision:"Guion escrito",rubrica:"Presentación"}[tipo];
+ let nota,comentarios;
+ if(tipo==="investigacion"){
+   nota=calcularNotaRubrica(g.evaluacion.niveles).texto;
+   comentarios=[g.evaluacion.fortalezas,g.evaluacion.observaciones];
+ }else if(tipo==="desarrollo"){
+   const {d,ficha}=datosDesarrollo(g),r=registroDesarrollo(ficha);
+   nota=notaDesarrollo(d.tipo,r,i);
+   comentarios=[r.individuales[i]?.retro];
+ }else{
+   const {s}=datosSocial(),r=tipo==="revision"?s.guion:s;
+   nota=notaSocial(r);comentarios=[r.evidencia,r.mejora];
+ }
+ return {asunto:"ProyectaEC · Evaluación de "+fase.toLowerCase()+" · "+g.letra,
+ mensaje:["Saludos cordiales,","Adjunto la rúbrica de "+fase.toLowerCase()+" del proyecto «"+p.nombre+"» ("+g.letra+").",nota,...comentarios,"Les invito a revisar los criterios y las recomendaciones para seguir mejorando.","Atentamente,\n"+p.docenteNombre].filter(Boolean).join("\n\n")};
+}
+function prepararInstitucional(tipo,i){
+ const b=borradorInstitucional(tipo,i),dlg=document.createElement("dialog");
+ dlg.style.cssText="width:min(94vw,640px);max-height:90vh;overflow:auto;border:1px solid #b8cbd8;border-radius:14px;padding:22px;color:#172554";
+ dlg.innerHTML=`<h3>Preparar correo institucional</h3>
+ <p>1. Guarda la rúbrica como PDF. Revisa que solo incluya información que corresponda al destinatario.</p>
+ <button class="btn btn-outline" type="button" id="pdfAdjunto">Imprimir o guardar PDF para compartir</button>
+ <p>2. Revisa y copia el asunto y el mensaje. Los cambios de esta ventana son temporales.</p>
+ <label class="field-label">Asunto<input style="width:100%" id="asuntoBorrador"></label>
+ <button type="button" class="btn btn-outline" data-copia="asuntoBorrador">Copiar asunto</button>
+ <label class="field-label">Mensaje<textarea style="display:block;width:100%" rows="8" id="textoBorrador"></textarea></label>
+ <button type="button" class="btn btn-outline" data-copia="textoBorrador">Copiar mensaje</button>
+ <div role="status"></div>
+ <p>3. Abre tu correo institucional. Comprueba el remitente, escribe el destinatario, pega el texto y adjunta el PDF antes de enviar. El laboratorio no envía el correo automáticamente.</p>
+ <a class="btn btn-secondary" href="https://mail.google.com/" target="_blank" rel="noopener noreferrer">Abrir Gmail</a>
+ <button type="button" class="btn btn-outline" id="cerrarBorrador">Cerrar</button>`;
+ document.body.appendChild(dlg);
+ dlg.querySelector("#asuntoBorrador").value=b.asunto;
+ dlg.querySelector("#textoBorrador").value=b.mensaje;
+ dlg.querySelector("#pdfAdjunto").onclick=()=>tipo==="investigacion"?imprimirOGuardarRubricaPdf(true):tipo==="desarrollo"?imprimirEvaluacionDesarrollo(i):imprimirSocial(tipo);
+ dlg.querySelectorAll("[data-copia]").forEach(btn=>btn.onclick=async()=>{
+   const campo=dlg.querySelector("#"+btn.dataset.copia),estado=dlg.querySelector('[role="status"]');
+   try{await navigator.clipboard.writeText(campo.value);estado.textContent=btn.dataset.copia==="textoBorrador"?"Mensaje copiado.":"Asunto copiado.";}
+   catch{campo.select();estado.textContent="Usa la opción Copiar de tu dispositivo.";}
+ });
+ dlg.querySelector("#cerrarBorrador").onclick=()=>dlg.close();
+ dlg.onclose=()=>dlg.remove();
+ dlg.showModal();
+}
 function alternarPanelCorreo() {
     const p = document.getElementById("panelCorreoInline");
     if (!p) return;
@@ -2041,7 +2090,7 @@ function rubricaDesarrollo(imprimir=false, alumno=null) {
       nombres.map((nombre,i)=>`<fieldset style="min-width:0"><legend><span id="personaDev${i}">${i+1}. ${e(nombre)}</span> · <strong id="notaDev${i}">${notaDesarrollo(d.tipo,r,i)}</strong></legend>
         ${/^Integrante \d+$/.test(integrantesFijos(g)[i])?`<label>Nombre de la ficha (opcional)<input value="${e(g.nombresHoja?.[i]||"")}" oninput="identificarEnHoja(${i},this.value)"></label>`:""}<div class="campos-equipo">${[4,5,7].map(k=>'<label>'+criterios[k][1]+nivel(k,i)+'</label>').join("")}</div>
         <details><summary>Registro e impresión · Integrante ${i+1}</summary>${detalle(i,r.individuales[i]||{})}
-        <button class="btn btn-outline" onclick="imprimirEvaluacionDesarrollo(${i})">Imprimir rúbrica individual</button></details></fieldset>`).join("");
+        <button class="btn btn-outline" onclick="imprimirEvaluacionDesarrollo(${i})">Imprimir rúbrica individual</button>${botonInstitucional('desarrollo',i)}</details></fieldset>`).join("");
     return `<h3>Rúbrica de Desarrollo · ${formato[0]}</h3>
     <p>${e(p.nombre)} · ${e(g.letra)} · ${materiasDelProyecto(p).map(nombreArea).join(" · ")}</p>
     ${imprimir?resumenImpreso(d.tipo,r,alumno,nombres[alumno]):""}
@@ -2290,8 +2339,8 @@ function vistaSocial(modo="web"){
  <details open><summary>1. Preparación y revisión del guion</summary>
  <p>Entrega esta guía impresa al equipo. Cada integrante escribe su intervención a mano. Revisa el guion antes del ensayo.</p>
  ${turnos.length?`<button class="btn btn-primary" onclick="imprimirSocial('guion')">Imprimir o guardar guía y lista de cotejo</button><details><summary>Ver guía · ${turnos.length} turnos</summary>${pista}<p>${instrucciones}</p>${control}${bloques.join("")}</details>`:'<p>Completa la lista de integrantes en Investigación para distribuir los turnos.</p>'}
- <details><summary>1.1 Rúbrica del guion escrito · 10 puntos</summary>${rubrica(true)}<button class="btn btn-primary" onclick="imprimirSocial('revision')">Imprimir rúbrica del guion</button></details></details>
- <details><summary>2. Rúbrica de la presentación · 10 puntos</summary>${rubrica(false)}<button class="btn btn-primary" onclick="imprimirSocial('rubrica')">Imprimir rúbrica de la presentación</button></details>
+ <details><summary>1.1 Rúbrica del guion escrito · 10 puntos</summary>${rubrica(true)}<button class="btn btn-primary" onclick="imprimirSocial('revision')">Imprimir rúbrica del guion</button>${botonInstitucional('revision')}</details></details>
+ <details><summary>2. Rúbrica de la presentación · 10 puntos</summary>${rubrica(false)}<button class="btn btn-primary" onclick="imprimirSocial('rubrica')">Imprimir rúbrica de la presentación</button>${botonInstitucional('rubrica')}</details>
  ${viejos.length||anterior?'<details><summary>Notas anteriores del docente</summary>'+[...viejos,anterior].filter(Boolean).map(t=>'<p>'+e(t)+'</p>').join("")+'</details>':""}
  <div class="dev-acciones"><button class="btn btn-outline" onclick="cambiarPestanaProyecto('fases')">Volver a Desarrollo</button><button class="btn btn-primary" onclick="cambiarFaseActualProyecto('Socialización')">Guardar y marcar Socialización como fase actual</button></div></section>`;
 }
@@ -2403,7 +2452,7 @@ function abrirVentanaImpresionLista(tituloDoc, htmlCuerpo, esHorizontal) {
     win.document.close();
 }
 
-function imprimirOGuardarRubricaPdf() {
+function imprimirOGuardarRubricaPdf(compartir=false) {
     if (!proyectoActivo) return;
     const g = proyectoActivo.grupos[grupoActivoIdx];
     const ev = g.evaluacion;
@@ -2447,7 +2496,7 @@ function imprimirOGuardarRubricaPdf() {
                 <strong>Asignaturas:</strong> ${escaparHtml(proyectoActivo.materias.map(nombreArea).join(", "))} &nbsp;|&nbsp;
                 <strong>Fecha:</strong> ${escaparHtml(fechaHoy)}<br>
                 <strong>Docente:</strong> ${escaparHtml(proyectoActivo.docenteNombre)} &nbsp;|&nbsp;
-                <strong>Integrantes:</strong> ${escaparHtml(g.integrantes || "Registrados en aula")}
+                ${compartir?"":"<strong>Integrantes:</strong> "+escaparHtml(g.integrantes || "Registrados en aula")}
             </p>
         </div>
 
@@ -2471,7 +2520,7 @@ function imprimirOGuardarRubricaPdf() {
             <tbody>
                 <tr>
                     <td style="width:50%;"><strong>Evidencia grupal verificada:</strong><div class="text-block">${escaparHtml(ev.evidenciaGrupal || "Sin observaciones registradas.")}</div></td>
-                    <td style="width:50%;"><strong>Registro de participación individual:</strong><div class="text-block">${escaparHtml(ev.participacionIndividual || "Sin observaciones registradas.")}</div></td>
+                    ${compartir?"":'<td style="width:50%;"><strong>Registro de participación individual:</strong><div class="text-block">'+escaparHtml(ev.participacionIndividual || "Sin observaciones registradas.")+'</div></td>'}
                 </tr>
                 <tr>
                     <td style="width:50%;"><strong>Fortalezas observadas:</strong><div class="text-block">${escaparHtml(ev.fortalezas || "Sin observaciones registradas.")}</div></td>
