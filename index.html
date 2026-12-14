@@ -203,6 +203,7 @@
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <button type="button" id="btnAbrirCuentaCloud" class="btn btn-secondary hidden" style="padding:7px 12px; font-size:0.86rem;" onclick="alternarPanelCuentaCloud()">Cuenta docente</button>
+            <a id="irLocal" class="btn btn-outline" href="?local=1">Abrir perfil local anterior</a>
             <span id="accionesPerfil" hidden><button class="btn btn-outline" onclick="respaldoPrivado()">Descargar respaldo cifrado</button> <button class="btn btn-primary" onclick="bloquearPerfil()">Bloquear perfil</button></span>
         </div>
     </div>
@@ -211,7 +212,7 @@
     <section id="panelCuentaCloud" class="panel hidden">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <h3 style="margin:0; color:var(--primary);">Acceso a cuenta docente</h3>
-            <button type="button" class="btn btn-outline" onclick="alternarPanelCuentaCloud()">Cerrar</button>
+            <button type="button" id="ocultarCuenta" class="btn btn-outline" onclick="alternarPanelCuentaCloud()">Cerrar</button>
         </div>
         <p class="help-text">Inicia sesión con tu correo y contraseña para sincronizar tus proyectos entre dispositivos.</p>
         <div id="cloudLoginFields" class="form-grid" style="margin-top:12px;">
@@ -229,14 +230,15 @@
             <button type="button" id="btnCloudRegister" class="btn btn-secondary" onclick="registrarDocente()">Crear cuenta docente</button>
             <button type="button" id="btnCloudLogout" class="btn btn-danger hidden" onclick="cerrarSesionDocente()">Cerrar sesión</button>
         </div>
-        <div id="cloudAuthMensaje" style="margin-top:10px; font-size:0.92rem;"></div>
+        <button type="button" id="recuperarClave" class="btn btn-outline" onclick="recuperarDocente()">Olvidé mi contraseña</button>
+        <div role="status" id="cloudAuthMensaje" style="margin-top:10px; font-size:0.92rem;"></div>
     </section>
 
     <!-- ====================================================================== -->
     <!-- PANTALLA 1: INICIO                                                     -->
     <!-- ====================================================================== -->
     <section class="panel" id="accesoLocal" hidden style="max-width:560px;margin:20px auto">
-      <h2>Tu espacio docente</h2>
+      <a href="?">Volver al acceso con correo</a><h2>Tu espacio docente local</h2><p>Este perfil es independiente de tu cuenta en la nube. Los proyectos locales permanecen en este navegador.</p>
       <p>Abre tu perfil antes de crear o buscar proyectos. Los códigos K001, K002 y siguientes solo identifican proyectos dentro de tu perfil.</p>
       <form onsubmit="event.preventDefault();abrirPerfil(event.submitter?.value||'abrir')" autocomplete="off">
         <label class="field-label">Alias docente<input id="aliasLocal" required maxlength="80" placeholder="Elige un alias que recuerdes" autocomplete="off"></label>
@@ -454,12 +456,12 @@
 //    Mientras esté vacío (""), la opción de correo permanece oculta y limpia.
 // ============================================================================
 const FIREBASE_CONFIG = {
-    apiKey: "",
-    authDomain: "",
-    projectId: "",
-    storageBucket: "",
-    messagingSenderId: "",
-    appId: ""
+    apiKey: "AIzaSyA-8aegj6iloMl84ZS0df33Whowzp7awq8",
+    authDomain: "proyectaec.firebaseapp.com",
+    projectId: "proyectaec",
+    storageBucket: "proyectaec.firebasestorage.app",
+    messagingSenderId: "441190464651",
+    appId: "1:441190464651:web:d81b929986ff21b51c688e"
 };
 
 const EMAIL_SERVICE_URL = "";
@@ -668,7 +670,10 @@ function guardarPrivado(p){
 // 2. INICIALIZACIÓN Y GESTIÓN DE CUENTA DOCENTE (FIREBASE)
 // ============================================================================
 window.addEventListener("DOMContentLoaded", async () => {
-    if(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId){
+    const local=new URLSearchParams(location.search).get("local")==="1";
+    document.getElementById("irLocal").hidden=local;
+    if(!local && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId){
+      document.getElementById("storageBannerText").textContent="Conectando con Firebase…";
       try{
         for(const sdk of ["app","auth","firestore"])await new Promise((resolve,reject)=>{
           const tag=document.createElement("script");
@@ -677,12 +682,13 @@ window.addEventListener("DOMContentLoaded", async () => {
         });
       }catch{document.getElementById("storageBannerText").textContent="No se pudo conectar con las cuentas. Vuelve a intentarlo.";return;}
     }
-    const tieneConfigFirebase = Boolean(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId && typeof firebase !== "undefined");
+    const tieneConfigFirebase = Boolean(!local && FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId && typeof firebase !== "undefined");
 
     if (tieneConfigFirebase) {
         try {
             firebase.initializeApp(FIREBASE_CONFIG);
             authService = firebase.auth();
+            authService.languageCode="es";
             await authService.setPersistence(firebase.auth.Auth.Persistence.SESSION);
             dbService = firebase.firestore();
             firebaseHabilitado = true;
@@ -693,14 +699,21 @@ window.addEventListener("DOMContentLoaded", async () => {
 
             authService.onAuthStateChanged(async (user) => {
                 clearTimeout(timerAutoguardado);
-                document.getElementById("laboratorio").hidden=!user;
+                document.getElementById("laboratorio").hidden=true;
+                document.getElementById("panelCuentaCloud").classList.toggle("hidden",!!user);
+                document.getElementById("recuperarClave").hidden=!!user;
+                document.getElementById("ocultarCuenta").hidden=!user;
+                document.getElementById("irLocal").hidden=!!user;
+                document.getElementById("cloudPassInput").value="";
+                document.getElementById("btnAbrirCuentaCloud").classList.toggle("hidden",!user);
+                document.getElementById("buscarCodigoInput").value="";
                 proyectoActivo=null;proyectosCache=[];
                 document.getElementById("contenidoPestanaActiva").replaceChildren();
                 document.getElementById("listaProyectosContainer").replaceChildren();
                 if (user) {
                     usuarioDocente = { uid: user.uid, email: user.email };
                     document.getElementById("headerAccountSummary").innerHTML = `<strong>Docente:</strong> ${escaparHtml(user.email)}`;
-                    document.getElementById("storageBannerText").innerHTML = `<strong>Cuenta conectada:</strong> ${escaparHtml(user.email)} (sincronizado entre dispositivos).`;
+                    document.getElementById("storageBannerText").innerHTML = `<strong>Cuenta conectada:</strong> ${escaparHtml(user.email)} · <button class="btn btn-outline" onclick="cerrarSesionDocente()">Cerrar sesión</button>`;
                     document.getElementById("btnAbrirCuentaCloud").textContent = "Mi cuenta";
                     document.getElementById("cloudLoginFields").classList.add("hidden");
                     document.getElementById("btnCloudLogin").classList.add("hidden");
@@ -709,15 +722,22 @@ window.addEventListener("DOMContentLoaded", async () => {
                 } else {
                     usuarioDocente = null;
                     document.getElementById("headerAccountSummary").innerHTML = "<strong>Cuenta docente:</strong> Inicia sesión para continuar.";
-                    document.getElementById("storageBannerText").innerHTML = "Abre <strong>Cuenta docente</strong> para sincronizar entre dispositivos.";
+                    document.getElementById("storageBannerText").innerHTML = "Usa tu correo y contraseña para abrir tus proyectos desde cualquier computadora.";
                     document.getElementById("btnAbrirCuentaCloud").textContent = "Iniciar sesión docente";
                     document.getElementById("cloudLoginFields").classList.remove("hidden");
                     document.getElementById("btnCloudLogin").classList.remove("hidden");
                     document.getElementById("btnCloudRegister").classList.remove("hidden");
                     document.getElementById("btnCloudLogout").classList.add("hidden");
                 }
-                await sincronizarListaProyectos();
-                restaurarNavegacionTrasRecarga();
+                if(!user)return;
+                try{
+                  await sincronizarListaProyectos();
+                  if(usuarioDocente?.uid!==user.uid)return;
+                  document.getElementById("laboratorio").hidden=false;
+                  restaurarNavegacionTrasRecarga();
+                }catch{
+                  document.getElementById("storageBannerText").innerHTML='No se pudieron leer los proyectos. Revisa tu conexión y los permisos de Firestore. <button class="btn btn-outline" onclick="location.reload()">Reintentar</button> <button class="btn btn-outline" onclick="cerrarSesionDocente()">Cerrar sesión</button>';
+                }
             });
             return;
         } catch (e) {
@@ -726,7 +746,7 @@ window.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
-    if(FIREBASE_CONFIG.apiKey)return;
+    if(!local && FIREBASE_CONFIG.apiKey){document.getElementById("storageBannerText").textContent="No se pudo iniciar Firebase. Comprueba tu conexión o abre tu perfil local anterior.";return;}
     document.querySelectorAll("#laboratorio input,#laboratorio textarea").forEach(x=>x.autocomplete="off");
     document.getElementById("accesoLocal").hidden=false;
     try{
@@ -771,12 +791,26 @@ async function registrarDocente() {
     }
 }
 
+async function recuperarDocente(){
+ const email=document.getElementById("cloudEmailInput");
+ const fb=document.getElementById("cloudAuthMensaje");
+ if(!email.value.trim()||!email.checkValidity()){fb.textContent="Escribe tu correo electrónico para recibir el enlace.";email.focus();return;}
+ const boton=document.getElementById("recuperarClave");
+ boton.disabled=true;
+ try{
+    await authService.sendPasswordResetEmail(email.value.trim());
+    fb.textContent="Si existe una cuenta para ese correo, revisa la bandeja de entrada y el correo no deseado.";
+ }catch(err){
+    fb.textContent=err.code==="auth/user-not-found"?"Si existe una cuenta para ese correo, revisa tu bandeja de entrada.":"No se pudo solicitar el enlace. Intenta de nuevo más tarde.";
+ }finally{boton.disabled=false;}
+}
 async function cerrarSesionDocente() {
-    if (!firebaseHabilitado || !authService) return;
+    if (!authService) return;
+    clearTimeout(timerAutoguardado);
+    if(proyectoActivo&&!(await guardarProyectoEnAlmacenamiento(proyectoActivo))&&!confirm("No se pudo guardar el último cambio. ¿Deseas cerrar la sesión de todas formas?"))return;
     await authService.signOut();
+    sessionStorage.removeItem(SESSION_NAV_KEY);
     location.reload();
-    proyectoActivo = null;
-    irAInicio();
 }
 
 function guardarEstadoNavegacion() {
@@ -835,8 +869,8 @@ async function abrirVistaContinuar() {
     if(!perfil&&!usuarioDocente)return;
     ocultarVistas();
     document.getElementById("vistaContinuar").classList.remove("hidden");
-    await sincronizarListaProyectos();
-    renderizarListaProyectosGuardados();
+    try{await sincronizarListaProyectos();renderizarListaProyectosGuardados();}
+    catch{document.getElementById("listaProyectosContainer").textContent="No se pudo actualizar la lista. Comprueba tu conexión e inténtalo de nuevo.";}
 }
 
 function generarCodigoProyectoUnico(listaBase = proyectosCache) {
@@ -1150,15 +1184,15 @@ async function guardarProyectoEnAlmacenamiento(proyecto) {
     // 2. Si hay cuenta Firebase iniciada, guardar en Firestore y verificar
     if (firebaseHabilitado && dbService && usuarioDocente) {
         try {
-            proyecto.docenteUid = usuarioDocente.uid;
+            if(proyecto.docenteUid!==usuarioDocente.uid || authService.currentUser?.uid!==usuarioDocente.uid)return false;
             await dbService
                 .collection("docentes")
                 .doc(usuarioDocente.uid)
                 .collection("proyectos")
                 .doc(proyecto.id)
-                .set(proyecto);
-
-            await sincronizarListaProyectos();
+                .set(JSON.parse(JSON.stringify(proyecto)));
+            if(usuarioDocente?.uid!==proyecto.docenteUid)return false;
+            proyectosCache=[proyecto,...proyectosCache.filter(x=>x.id!==proyecto.id)];
             mostrarEstadoGuardado("saved", "Proyecto guardado");
             return true;
         } catch (err) {
@@ -1237,7 +1271,7 @@ function renderizarListaProyectosGuardados() {
 }
 
 async function abrirProyectoPorId(id) {
-    await sincronizarListaProyectos();
+    try{await sincronizarListaProyectos();}catch{alert("No se pudo consultar tu proyecto. Revisa tu conexión.");return;}
     const encontrado = proyectosCache.find(item => item.id === id);
     if (!encontrado) {
         alert("No se pudo recuperar el proyecto seleccionado.");
