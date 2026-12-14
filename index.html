@@ -157,9 +157,33 @@
             background: #f8fafc; border: 1px solid var(--border); border-radius: 7px;
             padding: 10px; font-size: 0.88rem; white-space: pre-wrap; margin-top: 8px;
         }
-    </style>
+    .desarrollo h4{margin:20px 0 10px;color:var(--primary)}
+.desarrollo .field-label,.desarrollo .paso{display:block;margin:12px 0}
+.desarrollo textarea{display:block;width:100%;margin-top:5px;font:inherit;font-weight:400}
+.desarrollo .paso{padding:10px;background:#f0f8f7;border-radius:8px;cursor:pointer}
+.desarrollo summary,.panel summary{cursor:pointer;font-weight:bold;color:var(--primary)}
+.dev-acciones{display:flex;gap:10px;flex-wrap:wrap}
+.main-tabs,.dev-acciones{gap:16px;margin:22px 0;display:flex;flex-wrap:wrap;align-items:center}
+.group-selector-bar{margin:20px 0 26px;padding:18px}
+.group-selector-bar>div:first-child{max-width:100%}
+.desarrollo fieldset{border:1px solid #a8c4ce;border-radius:10px;margin:16px 0;padding:16px;min-width:0}
+.desarrollo legend,.campos-equipo label{font-weight:600}
+.campos-equipo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.campos-equipo input,.desarrollo select{margin-top:6px;display:block;width:100%}
+.desarrollo li{margin-bottom:.6rem}
+.desarrollo details{margin:18px 0;padding:14px;background:#f4f8fb;border-radius:8px}
+.desarrollo h4{margin-top:28px}
+.desarrollo .btn{white-space:normal}
+@media(max-width:640px){.main-tabs,.dev-acciones{display:grid;grid-template-columns:100%;gap:12px}.main-tabs .main-tab-btn,.desarrollo .btn{width:100%;min-height:46px}}
+.tabla-dev{overflow-x:auto;margin:18px 0}
+.tabla-dev table{width:100%;min-width:900px;border-collapse:collapse;background:white}
+.tabla-dev td,.tabla-dev th{border:1px solid #c3d6e0;padding:10px;vertical-align:top;text-align:left}
+.tabla-dev select{min-width:130px}
+.desarrollo fieldset{background:white;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
+<style>[hidden]{display:none!important}#accesoLocal input{display:block;width:100%;margin:6px 0 16px}</style>
 
 <div class="container">
     <header>
@@ -168,23 +192,18 @@
             <p>Planificación Interdisciplinaria por Proyectos — Subnivel Medio (5.º, 6.º y 7.º EGB)</p>
         </div>
         <div class="auth-box-header" id="headerAccountSummary">
-            Puedes guardar proyectos en este navegador. El acceso desde otros dispositivos todavía no está habilitado.
+            Accede a tu perfil para ver tus proyectos.
         </div>
     </header>
 
     <!-- BARRA DE ESTADO DE ALMACENAMIENTO, CUENTA DOCENTE (SI ESTÁ HABILITADA) Y RESPALDO -->
     <div class="banner-storage">
         <div id="storageBannerText">
-            Puedes guardar proyectos en este navegador. El acceso desde otros dispositivos todavía no está habilitado.
+            Accede a tu perfil para ver tus proyectos.
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <button type="button" id="btnAbrirCuentaCloud" class="btn btn-secondary hidden" style="padding:7px 12px; font-size:0.86rem;" onclick="alternarPanelCuentaCloud()">Cuenta docente</button>
-            <button type="button" id="btnImportarLocalACloud" class="btn btn-outline hidden" style="padding:7px 12px; font-size:0.86rem;" onclick="importarProyectosLocalesACuenta()">Importar proyectos locales a mi cuenta</button>
-            <button type="button" class="btn btn-outline" style="padding:7px 12px; font-size:0.86rem;" onclick="exportarRespaldoJson()">Exportar respaldo (.json)</button>
-            <label class="btn btn-outline" style="padding:7px 12px; font-size:0.86rem; margin:0;">
-                Importar respaldo (.json)
-                <input type="file" accept=".json" style="display:none;" onchange="importarRespaldoJson(event)">
-            </label>
+            <span id="accionesPerfil" hidden><button class="btn btn-outline" onclick="respaldoPrivado()">Descargar respaldo cifrado</button> <button class="btn btn-primary" onclick="bloquearPerfil()">Bloquear perfil</button></span>
         </div>
     </div>
 
@@ -216,6 +235,23 @@
     <!-- ====================================================================== -->
     <!-- PANTALLA 1: INICIO                                                     -->
     <!-- ====================================================================== -->
+    <section class="panel" id="accesoLocal" hidden style="max-width:560px;margin:20px auto">
+      <h2>Tu espacio docente</h2>
+      <p>Abre tu perfil antes de crear o buscar proyectos. Los códigos K001, K002 y siguientes solo identifican proyectos dentro de tu perfil.</p>
+      <form onsubmit="event.preventDefault();abrirPerfil(event.submitter?.value||'abrir')" autocomplete="off">
+        <label class="field-label">Alias docente<input id="aliasLocal" required maxlength="80" placeholder="Elige un alias que recuerdes" autocomplete="off"></label>
+        <label class="field-label">Contraseña del perfil<input id="claveLocal" type="password" required minlength="14" placeholder="Mínimo 14 caracteres" autocomplete="off"></label>
+        <div class="dev-acciones"><button value="abrir" class="btn btn-primary">Abrir mi perfil</button><button value="crear" type="button" class="btn btn-secondary" onclick="document.getElementById('altaLocal').hidden=false">Crear perfil local</button></div>
+        <div id="altaLocal" hidden><label class="field-label">Repite la contraseña<input id="repiteLocal" type="password" autocomplete="new-password"></label>
+        <p>Guarda tu alias y elige una contraseña larga y única. No hay recuperación de contraseñas. Si borras los datos del navegador necesitarás tu respaldo cifrado.</p><button class="btn btn-primary" value="crear">Confirmar creación</button></div>
+        <details><summary>Restaurar un respaldo cifrado en otro navegador</summary>
+        <p>Usa el mismo alias y contraseña. Solo se restaura en un perfil nuevo.</p><input id="copiaLocal" type="file" accept=".json"><button value="restaurar" class="btn btn-outline">Restaurar</button></details>
+      </form>
+      <p id="avisoLocal" role="alert"></p>
+      <p class="help-text">Guardado cifrado solo en este navegador. En equipos compartidos usa seudónimos, cierra las impresiones y bloquea tu perfil al terminar. El bloqueo automático se activa tras 10 minutos de inactividad.</p>
+      <p id="legadoLocal" hidden>Hay datos de una versión anterior sin protección por perfil. Por privacidad no se abren ni se trasladan automáticamente. Conserva el navegador original para recuperarlos.</p>
+    </section>
+    <div id="laboratorio" hidden>
     <section id="vistaInicio" class="panel">
         <h2 style="margin-top:0; color:var(--primary);">Bienvenido/a al Laboratorio ProyectaEC</h2>
         <p style="margin-top:0; color:#334155;">Elige una opción para comenzar o retomar tu planificación:</p>
@@ -232,7 +268,7 @@
             <div class="home-card">
                 <div>
                     <h3>Continuar un proyecto guardado</h3>
-                    <p>Abre un proyecto existente desde la lista o búscalo por su código (ejemplo: <strong>K001</strong>) para recuperar equipos, guías, seguimiento y notas.</p>
+                    <p>Abre un proyecto de tu perfil o búscalo por su código (ejemplo: <strong>K001</strong>) para recuperar equipos, guías, seguimiento y notas.</p>
                 </div>
                 <button type="button" class="btn btn-secondary btn-lg" onclick="abrirVistaContinuar()">Continuar un proyecto guardado</button>
             </div>
@@ -311,10 +347,10 @@
 
                 <div>
                     <div class="form-group">
-                        <label class="field-label">3. Asignatura(s) a vincular:</label>
+                        <label class="field-label">3. Elige las asignaturas para todo el proyecto</label>
                         <div class="checkbox-list">
-                            <label><input type="checkbox" name="wizMateria" value="Lengua y Literatura" checked onchange="actualizarSugerenciasTitulosWizard()"> Lengua y Literatura</label>
-                            <label><input type="checkbox" name="wizMateria" value="Matemática" checked onchange="actualizarSugerenciasTitulosWizard()"> Matemática</label>
+                            <label><input type="checkbox" name="wizMateria" value="Lengua y Literatura" onchange="actualizarSugerenciasTitulosWizard()"> Lengua y Literatura</label>
+                            <label><input type="checkbox" name="wizMateria" value="Matemática" onchange="actualizarSugerenciasTitulosWizard()"> Matemática</label>
                             <label><input type="checkbox" name="wizMateria" value="Ciencias Naturales" onchange="actualizarSugerenciasTitulosWizard()"> Ciencias Naturales</label>
                             <label><input type="checkbox" name="wizMateria" value="Ciencias Sociales" onchange="actualizarSugerenciasTitulosWizard()"> Estudios Sociales</label>
                             <label><input type="checkbox" name="wizMateria" value="Educación Cultural y Artística" onchange="actualizarSugerenciasTitulosWizard()"> Educación Cultural y Artística</label>
@@ -340,7 +376,7 @@
             <h3 style="color:var(--primary); margin-top:0;">Paso 2. Organización de grupos</h3>
             <div class="form-group" style="max-width:320px;">
                 <label class="field-label" for="wizNumGrupos">Cantidad de equipos en el aula:</label>
-                <select id="wizNumGrupos" onchange="renderizarFormularioGruposWizard()">
+                <select id="wizNumGrupos" onchange="capturarDatosGruposWizard(); renderizarFormularioGruposWizard()">
                     <option value="3">3 Equipos (Grupo A, B, C)</option>
                     <option value="4">4 Equipos (Grupo A, B, C, D)</option>
                     <option value="5" selected>5 Equipos (Grupo A, B, C, D, E)</option>
@@ -349,7 +385,7 @@
             <div id="contenedorConfigGruposWizard"></div>
 
             <div class="nav-footer">
-                <button type="button" class="btn btn-outline" onclick="irAPasoWizard(1)">Anterior</button>
+                <button type="button" class="btn btn-outline" onclick="capturarDatosGruposWizard();irAPasoWizard(1)">Anterior</button>
                 <button type="button" class="btn btn-primary" onclick="irAPasoWizard(3)">Siguiente: Revisar y generar</button>
             </div>
         </div>
@@ -391,8 +427,8 @@
 
         <div class="group-selector-bar">
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                <label class="field-label" for="activoGrupoSelect" style="margin:0;">Equipo seleccionado:</label>
-                <select id="activoGrupoSelect" style="width:auto; min-width:280px; font-weight:700;" onchange="cambiarGrupoActivo(parseInt(this.value, 10))"></select>
+                <label class="field-label" for="activoGrupoSelect" style="margin:0;">Cambiar de equipo</label>
+                <select id="activoGrupoSelect" style="width:100%; max-width:100%; min-width:0; font-weight:700;" onchange="cambiarGrupoActivo(parseInt(this.value, 10))"></select>
             </div>
             <div id="activoGrupoResumen" style="font-size:0.88rem; color:#1e3a8a; font-weight:600;"></div>
         </div>
@@ -401,17 +437,14 @@
             <button type="button" id="tabBtnGuias" class="main-tab-btn active" onclick="cambiarPestanaProyecto('guias')">Guías de investigación</button>
             <button type="button" id="tabBtnSesiones" class="main-tab-btn" onclick="cambiarPestanaProyecto('sesiones')">Seguimiento de sesiones</button>
             <button type="button" id="tabBtnEvaluacion" class="main-tab-btn" onclick="cambiarPestanaProyecto('evaluacion')">Evaluación y retroalimentación</button>
-            <button type="button" id="tabBtnFases" class="main-tab-btn" onclick="cambiarPestanaProyecto('fases')">Continuar este proyecto (Fases 2 y 3)</button>
+            <button type="button" id="tabBtnFases" class="main-tab-btn" onclick="cambiarPestanaProyecto('fases')">Fase 2 · Desarrollo</button>
+            <button type="button" id="tabBtnSocial" class="main-tab-btn" onclick="cambiarPestanaProyecto('social')">Fase 3 · Socialización</button>
         </div>
 
         <div id="contenidoPestanaActiva"></div>
     </section>
 </div>
-<!-- SDKs de Firebase (se activan automáticamente solo cuando FIREBASE_CONFIG tiene apiKey) -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
+</div>
 <script>
 // ============================================================================
 // CONFIGURACIÓN EXTERNA (ADMINISTRADORA)
@@ -451,7 +484,7 @@ let envioCorreoEnCurso = false;
 let draftWizard = {
     docente: "",
     grado: "7mo",
-    materias: ["Lengua y Literatura", "Matemática"],
+    materias: [],
     duracion: "3 Semanas",
     nombre: "",
     numGrupos: 5,
@@ -525,146 +558,132 @@ function normalizarCodigo(codigo) {
     return String(codigo || "").replace(/\s+/g, "").toUpperCase();
 }
 
-function leerProyectosLocalesSeguro() {
-    let lista = [];
-    try {
-        const rawActual = localStorage.getItem(STORAGE_KEY_UNIFICADA);
-        if (rawActual) {
-            const parsed = JSON.parse(rawActual);
-            if (Array.isArray(parsed)) lista = parsed;
-        }
-    } catch (e) {
-        console.error("Error leyendo almacenamiento local:", e);
-    }
-
-    // Migrar proyectos de claves anteriores sin duplicar ni sobrescribir
-    let huboMigracion = false;
-    CLAVES_LEGADO_MIGRACION.forEach(claveVieja => {
-        try {
-            const rawVieja = localStorage.getItem(claveVieja);
-            if (!rawVieja) return;
-            const arrVieja = JSON.parse(rawVieja);
-            if (!Array.isArray(arrVieja)) return;
-            arrVieja.forEach(p => {
-                if (p && p.id && p.codigo && !lista.some(x => x.id === p.id)) {
-                    lista.push(p);
-                    huboMigracion = true;
-                }
-            });
-        } catch (e) {}
-    });
-
-    if (huboMigracion) {
-        escribirProyectosLocalesSeguro(lista);
-    }
-    return lista;
+let perfil=null, cola=Promise.resolve(), bloqueoTimer, abriendo=false;
+const utf=new TextEncoder();
+const azar=n=>crypto.getRandomValues(new Uint8Array(n));
+function codifica(bytes){
+ let cadena="";
+ for(let i=0;i<bytes.length;i+=16384)cadena+=String.fromCharCode(...bytes.subarray(i,i+16384));
+ return btoa(cadena);
 }
-
-function escribirProyectosLocalesSeguro(lista) {
-    try {
-        localStorage.setItem(STORAGE_KEY_UNIFICADA, JSON.stringify(lista));
-        // Verificación real de lectura posterior para garantizar persistencia
-        const verificacion = localStorage.getItem(STORAGE_KEY_UNIFICADA);
-        if (!verificacion) return false;
-        const parsed = JSON.parse(verificacion);
-        return Array.isArray(parsed);
-    } catch (e) {
-        console.error("Error escribiendo en localStorage:", e);
-        return false;
-    }
+const decodifica=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function clavePerfil(frase,sal,id){
+ const base=await crypto.subtle.importKey("raw",utf.encode(frase),"PBKDF2",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",iterations:600000,salt:utf.encode(id+"."+sal)},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
 }
-
-async function sincronizarListaProyectos() {
-    const locales = leerProyectosLocalesSeguro();
-
-    if (firebaseHabilitado && dbService && usuarioDocente) {
-        try {
-            const snap = await dbService
-                .collection("docentes")
-                .doc(usuarioDocente.uid)
-                .collection("proyectos")
-                .get();
-            const remotos = snap.docs.map(doc => doc.data());
-            proyectosCache = remotos;
-            actualizarBotonImportarLocales(locales, remotos);
-            return proyectosCache;
-        } catch (err) {
-            console.error("Error leyendo Firestore:", err);
-            proyectosCache = locales;
-            return proyectosCache;
-        }
-    } else {
-        proyectosCache = locales;
-        return proyectosCache;
-    }
+async function sellar(clave,sal,lista){
+ const iv=azar(12);
+ const datos=await crypto.subtle.encrypt({name:"AES-GCM",iv},clave,utf.encode(JSON.stringify(lista)));
+ return JSON.stringify({version:1,sal,iv:codifica(iv),datos:codifica(new Uint8Array(datos))});
 }
-
-function actualizarBotonImportarLocales(locales, remotos) {
-    const btn = document.getElementById("btnImportarLocalACloud");
-    if (!btn) return;
-    if (!firebaseHabilitado || !usuarioDocente) {
-        btn.classList.add("hidden");
-        return;
-    }
-    const pendientesImportar = locales.filter(loc => !remotos.some(rem => rem.id === loc.id));
-    if (pendientesImportar.length > 0) {
-        btn.textContent = `Importar ${pendientesImportar.length} proyecto(s) local(es) a mi cuenta`;
-        btn.classList.remove("hidden");
-    } else {
-        btn.classList.add("hidden");
-    }
+async function abrirDatos(clave,paquete){
+ const claro=await crypto.subtle.decrypt({name:"AES-GCM",iv:decodifica(paquete.iv)},clave,decodifica(paquete.datos));
+ const lista=JSON.parse(new TextDecoder().decode(claro));
+ if(!Array.isArray(lista))throw Error();
+ return lista;
 }
-
-async function importarProyectosLocalesACuenta() {
-    if (!firebaseHabilitado || !dbService || !usuarioDocente) return;
-    const locales = leerProyectosLocalesSeguro();
-    const snap = await dbService.collection("docentes").doc(usuarioDocente.uid).collection("proyectos").get();
-    const remotos = snap.docs.map(d => d.data());
-
-    const porImportar = locales.filter(loc => !remotos.some(rem => rem.id === loc.id));
-    if (porImportar.length === 0) {
-        alert("Todos los proyectos locales ya están sincronizados en tu cuenta.");
-        return;
-    }
-
-    let importadosOk = 0;
-    for (const p of porImportar) {
-        // Evitar colisión de código dentro de la cuenta docente
-        let codigoFinal = normalizarCodigo(p.codigo);
-        if (remotos.some(r => normalizarCodigo(r.codigo) === codigoFinal)) {
-            codigoFinal = generarCodigoProyectoUnico([...remotos, ...porImportar]);
-        }
-        const copia = {
-            ...p,
-            codigo: codigoFinal,
-            docenteUid: usuarioDocente.uid,
-            actualizadoEn: new Date().toISOString()
-        };
-        await dbService
-            .collection("docentes")
-            .doc(usuarioDocente.uid)
-            .collection("proyectos")
-            .doc(copia.id)
-            .set(copia);
-        remotos.push(copia);
-        importadosOk++;
-    }
-
-    await sincronizarListaProyectos();
-    renderizarListaProyectosGuardados();
-    alert(`Se importaron ${importadosOk} proyecto(s) a tu cuenta docente sin sobrescribir los existentes.`);
+async function iniciarPerfil(alias,frase,modo,copia){
+ if(!alias.trim()||frase.length<14)throw Error();
+ const id="pec_privado_1_"+codifica(new Uint8Array(await crypto.subtle.digest("SHA-256",utf.encode(alias.trim().normalize("NFC").toLowerCase()))));
+ const previo=localStorage.getItem(id);
+ if(modo!=="abrir"&&previo!==null)throw Error();
+ const paquete=modo==="crear"?{sal:codifica(azar(16))}:JSON.parse(modo==="restaurar"?copia:previo);
+ const clave=await clavePerfil(frase,paquete.sal,id);
+ const lista=modo==="crear"?[]:await abrirDatos(clave,paquete);
+ const base=modo==="abrir"?previo:await sellar(clave,paquete.sal,lista);
+ if(localStorage.getItem(id)!==previo)throw Error();
+ if(modo!=="abrir") localStorage.setItem(id,base);
+ perfil={id,clave,sal:paquete.sal,base};
+ proyectosCache=lista;
 }
-
-// ============================================================================
+async function abrirPerfil(modo){
+ if(abriendo||perfil)return;
+ abriendo=true;
+ const el=id=>document.getElementById(id);
+ try{
+ const frase=el("claveLocal").value;
+ if(modo==="crear"&&frase!==el("repiteLocal").value){el("avisoLocal").textContent="Las contraseñas no coinciden.";return;}
+ el("avisoLocal").textContent="Comprobando perfil…";
+ await iniciarPerfil(el("aliasLocal").value,frase,modo,modo==="restaurar"?await el("copiaLocal").files[0].text():null);
+ el("accesoLocal").hidden=true;
+ el("laboratorio").hidden=false;
+ el("headerAccountSummary").textContent="Perfil local · "+el("aliasLocal").value.trim();
+ el("aliasLocal").value="";
+ el("storageBannerText").textContent="Guardado local cifrado. Descarga tu respaldo antes de cambiar de equipo.";
+ el("accionesPerfil").hidden=false;
+ irAInicio();
+ renovarBloqueo();
+ }catch{
+ el("avisoLocal").textContent="No se pudo abrir el perfil. Revisa el alias y la contraseña. Para crear o restaurar, usa un alias que no esté ocupado en este navegador.";
+ }finally{abriendo=false;el("claveLocal").value="";el("repiteLocal").value="";}
+}
+function renovarBloqueo(){
+ if(!perfil)return;
+ clearTimeout(bloqueoTimer);
+ bloqueoTimer=setTimeout(()=>bloquearPerfil(true),600000);
+}
+async function bloquearPerfil(auto=false){
+ document.getElementById("laboratorio").hidden=true;
+ clearTimeout(timerAutoguardado);
+ const ok=!proyectoActivo||await guardarProyectoEnAlmacenamiento(proyectoActivo);
+ await cola;
+ if(!ok&&!auto&&!confirm("No se pudo guardar el último cambio. ¿Cerrar de todos modos?")){document.getElementById("laboratorio").hidden=false;renovarBloqueo();return;}
+ try{sessionStorage.removeItem(SESSION_NAV_KEY);}catch{}
+ document.getElementById("laboratorio").replaceChildren();
+ perfil=null;proyectosCache=[];proyectoActivo=null;
+ location.reload();
+}
+async function respaldoPrivado(){
+ if(!perfil)return;
+ if(proyectoActivo&&!await guardarProyectoEnAlmacenamiento(proyectoActivo))return;
+ await cola;
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([perfil.base],{type:"application/json"}));
+ a.download="ProyectaEC-cifrado-"+new Date().toISOString().slice(0,10)+".json";
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+async function sincronizarListaProyectos(){
+ if(!firebaseHabilitado)return perfil?proyectosCache:[];
+ const uid=usuarioDocente?.uid;
+ if(!uid)return [];
+ const snap=await dbService.collection("docentes").doc(uid).collection("proyectos").get({source:"server"});
+ if(uid===usuarioDocente?.uid)proyectosCache=snap.docs.map(doc=>doc.data());
+ return proyectosCache;
+}
+function guardarPrivado(p){
+ const actual=perfil;
+ const instantanea=JSON.parse(JSON.stringify(p));
+ cola=cola.then(async()=>{
+ if(!actual||perfil!==actual)return false;
+ const lista=[instantanea,...proyectosCache.filter(x=>x.id!==instantanea.id)];
+ const cifrado=await sellar(actual.clave,actual.sal,lista);
+ if(localStorage.getItem(actual.id)!==actual.base)throw Error();
+ localStorage.setItem(actual.id,cifrado);
+ actual.base=cifrado;proyectosCache=lista;
+ mostrarEstadoGuardado("saved","Guardado en tu perfil cifrado");
+ return true;
+ }).catch(()=>{mostrarEstadoGuardado("error","No se guardó. Comprueba el espacio y evita editar el perfil en otra pestaña.");return false;});
+ return cola;
+}
 // 2. INICIALIZACIÓN Y GESTIÓN DE CUENTA DOCENTE (FIREBASE)
 // ============================================================================
 window.addEventListener("DOMContentLoaded", async () => {
+    if(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId){
+      try{
+        for(const sdk of ["app","auth","firestore"])await new Promise((resolve,reject)=>{
+          const tag=document.createElement("script");
+          tag.src="https://www.gstatic.com/firebasejs/10.12.2/firebase-"+sdk+"-compat.js";
+          tag.onload=resolve;tag.onerror=reject;document.head.appendChild(tag);
+        });
+      }catch{document.getElementById("storageBannerText").textContent="No se pudo conectar con las cuentas. Vuelve a intentarlo.";return;}
+    }
     const tieneConfigFirebase = Boolean(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId && typeof firebase !== "undefined");
 
     if (tieneConfigFirebase) {
         try {
             firebase.initializeApp(FIREBASE_CONFIG);
             authService = firebase.auth();
+            await authService.setPersistence(firebase.auth.Auth.Persistence.SESSION);
             dbService = firebase.firestore();
             firebaseHabilitado = true;
 
@@ -673,6 +692,11 @@ window.addEventListener("DOMContentLoaded", async () => {
             document.getElementById("storageBannerText").innerHTML = "<strong>Almacenamiento:</strong> Inicia sesión en tu cuenta docente para guardar y recuperar proyectos desde cualquier equipo.";
 
             authService.onAuthStateChanged(async (user) => {
+                clearTimeout(timerAutoguardado);
+                document.getElementById("laboratorio").hidden=!user;
+                proyectoActivo=null;proyectosCache=[];
+                document.getElementById("contenidoPestanaActiva").replaceChildren();
+                document.getElementById("listaProyectosContainer").replaceChildren();
                 if (user) {
                     usuarioDocente = { uid: user.uid, email: user.email };
                     document.getElementById("headerAccountSummary").innerHTML = `<strong>Docente:</strong> ${escaparHtml(user.email)}`;
@@ -684,8 +708,8 @@ window.addEventListener("DOMContentLoaded", async () => {
                     document.getElementById("btnCloudLogout").classList.remove("hidden");
                 } else {
                     usuarioDocente = null;
-                    document.getElementById("headerAccountSummary").innerHTML = "<strong>Cuenta docente:</strong> Sesión no iniciada (modo local activo).";
-                    document.getElementById("storageBannerText").innerHTML = "Guardado en este navegador. Abre <strong>Cuenta docente</strong> para sincronizar entre dispositivos.";
+                    document.getElementById("headerAccountSummary").innerHTML = "<strong>Cuenta docente:</strong> Inicia sesión para continuar.";
+                    document.getElementById("storageBannerText").innerHTML = "Abre <strong>Cuenta docente</strong> para sincronizar entre dispositivos.";
                     document.getElementById("btnAbrirCuentaCloud").textContent = "Iniciar sesión docente";
                     document.getElementById("cloudLoginFields").classList.remove("hidden");
                     document.getElementById("btnCloudLogin").classList.remove("hidden");
@@ -702,14 +726,16 @@ window.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
-    // Modo local cuando Firebase aún no está configurado (mensaje limpio sin botones técnicos)
-    const msgLocal = "Puedes guardar proyectos en este navegador. El acceso desde otros dispositivos todavía no está habilitado.";
-    document.getElementById("headerAccountSummary").textContent = msgLocal;
-    document.getElementById("storageBannerText").textContent = msgLocal;
-    await sincronizarListaProyectos();
-    restaurarNavegacionTrasRecarga();
+    if(FIREBASE_CONFIG.apiKey)return;
+    document.querySelectorAll("#laboratorio input,#laboratorio textarea").forEach(x=>x.autocomplete="off");
+    document.getElementById("accesoLocal").hidden=false;
+    try{
+      document.getElementById("legadoLocal").hidden=![STORAGE_KEY_UNIFICADA,...CLAVES_LEGADO_MIGRACION].some(k=>localStorage.getItem(k));
+      if(!window.crypto?.subtle)throw Error();
+    }catch{document.getElementById("avisoLocal").textContent="Necesitas un navegador con almacenamiento y cifrado disponibles. Abre la versión HTTPS.";}
+    for(const ev of ["keydown","pointerdown","input","scroll"])window.addEventListener(ev,renovarBloqueo,{passive:true});
+    window.addEventListener("pageshow",ev=>{if(ev.persisted)location.reload();});
 });
-
 function alternarPanelCuentaCloud() {
     if (!firebaseHabilitado) return;
     document.getElementById("panelCuentaCloud").classList.toggle("hidden");
@@ -748,11 +774,13 @@ async function registrarDocente() {
 async function cerrarSesionDocente() {
     if (!firebaseHabilitado || !authService) return;
     await authService.signOut();
+    location.reload();
     proyectoActivo = null;
     irAInicio();
 }
 
 function guardarEstadoNavegacion() {
+    if(!usuarioDocente)return;
     try {
         sessionStorage.setItem(SESSION_NAV_KEY, JSON.stringify({
             proyectoId: proyectoActivo ? proyectoActivo.id : null,
@@ -792,6 +820,11 @@ function ocultarVistas() {
 }
 
 function irAInicio() {
+    if (timerAutoguardado && proyectoActivo) {
+        clearTimeout(timerAutoguardado);
+        timerAutoguardado = null;
+        guardarProyectoEnAlmacenamiento(proyectoActivo);
+    }
     ocultarVistas();
     document.getElementById("vistaInicio").classList.remove("hidden");
     proyectoActivo = null;
@@ -799,6 +832,7 @@ function irAInicio() {
 }
 
 async function abrirVistaContinuar() {
+    if(!perfil&&!usuarioDocente)return;
     ocultarVistas();
     document.getElementById("vistaContinuar").classList.remove("hidden");
     await sincronizarListaProyectos();
@@ -825,12 +859,13 @@ function iniciarNuevoProyecto(gruposPreCargados = null, datosBase = null) {
     draftWizard = {
         docente: datosBase?.docente || "",
         grado: datosBase?.grado || "7mo",
-        materias: datosBase?.materias ? [...datosBase.materias] : ["Lengua y Literatura", "Matemática"],
+        materias: [],
         duracion: datosBase?.duracion || "3 Semanas",
         nombre: "",
         numGrupos: gruposPreCargados ? gruposPreCargados.length : 5,
         gruposConfig: gruposPreCargados ? JSON.parse(JSON.stringify(gruposPreCargados)) : []
     };
+    document.getElementById("wizNombreProyecto").value = "";
 
     document.getElementById("wizDocente").value = draftWizard.docente;
     document.getElementById("wizGrado").value = draftWizard.grado;
@@ -853,14 +888,15 @@ function actualizarSugerenciasTitulosWizard() {
     const inputNom = document.getElementById("wizNombreProyecto");
 
     const titulos = materias.length === 0
-        ? ["Proyecto Interdisciplinario ProyectaEC"]
+        ? [""]
         : [
-            `Ecuador en Cifras y Letras (${grado} EGB — ${materias.join(" + ")})`,
-            `Exploradores de las Cuatro Regiones (${materias.join(" y ")})`,
+            `${grado==="5to"?"Pequeños observadores del Ecuador":grado==="6to"?"Ecuador en datos y decisiones":"Ecuador en Cifras y Letras"} (${grado} EGB — ${materias.join(" + ")})`,
+            `Exploradores de las Cuatro Regiones (${materias.map(nombreArea).join(" y ")})`,
             `Saberes, Ciencia y Territorio del Ecuador (${grado} EGB)`
         ];
 
-    sel.innerHTML = titulos.map(t => `<option value="${escaparHtml(t)}">${escaparHtml(t)}</option>`).join("");
+    sel.disabled = !materias.length;
+    sel.innerHTML = !materias.length ? '<option value="">Selecciona al menos una asignatura</option>' : titulos.map(t => `<option value="${escaparHtml(t)}">${escaparHtml(t)}</option>`).join("");
     if (!inputNom.value.trim() || titulos.some(t => inputNom.value.startsWith("Ecuador en Cifras") || inputNom.value.startsWith("Exploradores") || inputNom.value.startsWith("Saberes, Ciencia"))) {
         inputNom.value = titulos[0];
     }
@@ -885,6 +921,13 @@ function irAPasoWizard(paso) {
 
     if (paso === 3) {
         capturarDatosGruposWizard();
+        const falta = draftWizard.gruposConfig.findIndex(g=>!listaInicial(g.integrantes).length);
+        if(falta>=0) {
+            alert("Indica la cantidad de integrantes o sus nombres en "+draftWizard.gruposConfig[falta].letra+".");
+            document.getElementById("wizGrpInt_"+falta).focus();
+            return;
+        }
+        draftWizard.gruposConfig.forEach(g=>g.integrantes=listaInicial(g.integrantes).join(", "));
         renderizarResumenWizard();
     }
 
@@ -919,14 +962,19 @@ function renderizarFormularioGruposWizard() {
         });
     }
     draftWizard.gruposConfig = draftWizard.gruposConfig.slice(0, num);
+    draftWizard.gruposConfig.forEach((g,i)=>{
+        g.retoIdx=retosEGB[draftWizard.grado]?i:null;
+        g.tema=retosEGB[draftWizard.grado]?.[i][0]||ENFOQUES_REGIONALES[i].tema;
+        g.productoFinal=planEquipo(draftWizard,g).titulo;
+    });
 
     cont.innerHTML = draftWizard.gruposConfig.map((g, idx) => `
         <div class="group-config-card">
             <h4>${g.letra} — ${g.enfoque} (${g.tema})</h4>
             <div class="form-grid">
                 <div class="form-group" style="margin:0;">
-                    <label class="field-label">Integrantes del equipo:</label>
-                    <input type="text" id="wizGrpInt_${idx}" value="${escaparHtml(g.integrantes)}" placeholder="Ej. Ana P., Luis M., Carlos R., Sofía T.">
+                    <label class="field-label">Integrantes del equipo · Por privacidad, usa una cantidad o códigos como A1, A2 y A3 separados por comas o saltos de línea.</label>
+                    <textarea rows="2" id="wizGrpInt_${idx}" aria-label="Integrantes" placeholder="Escribe 5 o un código por línea" oninput="this.nextElementSibling.textContent=listaInicial(this.value).length+' integrantes'">${escaparHtml(g.integrantes)}</textarea><small>${listaInicial(g.integrantes).length} integrantes</small>
                 </div>
                 <div class="form-group" style="margin:0;">
                     <label class="field-label">Roles asignados:</label>
@@ -952,7 +1000,7 @@ function renderizarFormularioGruposWizard() {
 }
 
 function capturarDatosGruposWizard() {
-    const num = parseInt(document.getElementById("wizNumGrupos").value, 10);
+    const num = draftWizard.gruposConfig.length;
     for (let i = 0; i < num; i++) {
         draftWizard.gruposConfig[i].integrantes = document.getElementById(`wizGrpInt_${i}`)?.value.trim() || "";
         draftWizard.gruposConfig[i].roles = document.getElementById(`wizGrpRol_${i}`)?.value.trim() || "";
@@ -968,7 +1016,7 @@ function renderizarResumenWizard() {
             <td><strong>${escaparHtml(g.letra)}</strong><br>${escaparHtml(g.enfoque)}</td>
             <td>${escaparHtml(g.integrantes || "Por asignar en aula")}</td>
             <td>${escaparHtml(g.roles)}</td>
-            <td>${g.apoyoTipo === "ninguno" ? "Estándar" : escaparHtml(g.apoyoTipo.toUpperCase() + (g.apoyoDetalle ? ": " + g.apoyoDetalle : ""))}</td>
+            <td>${g.apoyoTipo === "ninguno" ? "Estándar" : escaparHtml((g.apoyoTipo || "ninguno").toUpperCase() + (g.apoyoDetalle ? ": " + g.apoyoDetalle : ""))}</td>
         </tr>
     `).join("");
 
@@ -978,7 +1026,7 @@ function renderizarResumenWizard() {
             <strong>Docente:</strong> ${escaparHtml(draftWizard.docente)} &nbsp;|&nbsp;
             <strong>Grado:</strong> ${escaparHtml(draftWizard.grado)} Año EGB &nbsp;|&nbsp;
             <strong>Duración total del proyecto:</strong> ${escaparHtml(draftWizard.duracion)}<br>
-            <strong>Asignaturas:</strong> ${escaparHtml(draftWizard.materias.join(", "))}<br>
+            <strong>Asignaturas:</strong> ${escaparHtml(draftWizard.materias.map(nombreArea).join(", "))}<br>
             <strong>Fase de Investigación:</strong> Organizada en cuatro sesiones de hasta 50 minutos.
         </div>
         <table class="data-table">
@@ -1029,8 +1077,8 @@ async function finalizarYGenerarProyecto() {
             return {
                 letra: cfg.letra,
                 enfoque: cfg.enfoque,
-                tema: cfg.tema,
-                productoFinal: cfg.productoFinal,
+                tema: cfg.tema, retoIdx: cfg.retoIdx??null,
+                productoFinal: planEquipo(draftWizard,cfg).titulo,
                 integrantes: cfg.integrantes,
                 roles: cfg.roles,
                 apoyoTipo: cfg.apoyoTipo,
@@ -1054,7 +1102,7 @@ async function finalizarYGenerarProyecto() {
             docenteNombre: draftWizard.docente,
             nombre: draftWizard.nombre,
             grado: draftWizard.grado,
-            materias: [...draftWizard.materias],
+            materias: Object.freeze([...draftWizard.materias]),
             duracionTotal: draftWizard.duracion,
             faseActual: "Investigación",
             creadoEn: ahora,
@@ -1098,14 +1146,7 @@ async function guardarProyectoEnAlmacenamiento(proyecto) {
     proyecto.actualizadoEn = new Date().toISOString();
     mostrarEstadoGuardado("saving", "Guardando…");
 
-    // 1. Actualizar caché en memoria y almacenamiento local verificado
-    const listaLocal = leerProyectosLocalesSeguro();
-    const idxLoc = listaLocal.findIndex(p => p.id === proyecto.id);
-    if (idxLoc >= 0) listaLocal[idxLoc] = proyecto;
-    else listaLocal.unshift(proyecto);
-
-    const okLocal = escribirProyectosLocalesSeguro(listaLocal);
-
+    if(!firebaseHabilitado)return guardarPrivado(proyecto);
     // 2. Si hay cuenta Firebase iniciada, guardar en Firestore y verificar
     if (firebaseHabilitado && dbService && usuarioDocente) {
         try {
@@ -1127,21 +1168,16 @@ async function guardarProyectoEnAlmacenamiento(proyecto) {
         }
     }
 
-    if (okLocal) {
-        proyectosCache = listaLocal;
-        mostrarEstadoGuardado("saved", "Proyecto guardado");
-        return true;
-    } else {
-        mostrarEstadoGuardado("error", `No se pudo guardar <button type="button" class="btn btn-outline" style="padding:2px 8px; font-size:0.8rem;" onclick="guardarProyectoActualManual()">Reintentar</button>`);
-        return false;
-    }
+    return false;
 }
 
 function programarAutoguardado() {
     mostrarEstadoGuardado("saving", "Guardando…");
     if (timerAutoguardado) clearTimeout(timerAutoguardado);
+    const pendiente = proyectoActivo;
     timerAutoguardado = setTimeout(() => {
-        if (proyectoActivo) guardarProyectoEnAlmacenamiento(proyectoActivo);
+        timerAutoguardado = null;
+        if (pendiente) guardarProyectoEnAlmacenamiento(pendiente);
     }, 500);
 }
 
@@ -1188,7 +1224,7 @@ function renderizarListaProyectosGuardados() {
                     </div>
                     <strong style="font-size:1.05rem; color:var(--primary);">${escaparHtml(p.nombre)}</strong>
                     <div style="font-size:0.88rem; color:#334155;">
-                        Grado: ${escaparHtml(p.grado)} EGB • Asignaturas: ${escaparHtml((p.materias || []).join(", "))} • Duración total: ${escaparHtml(p.duracionTotal)} • ${(p.grupos || []).length} equipos
+                        Grado: ${escaparHtml(p.grado)} EGB • Asignaturas: ${escaparHtml((p.materias || []).map(nombreArea).join(", "))} • Duración total: ${escaparHtml(p.duracionTotal)} • ${(p.grupos || []).length} equipos
                     </div>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -1207,7 +1243,7 @@ async function abrirProyectoPorId(id) {
         alert("No se pudo recuperar el proyecto seleccionado.");
         return;
     }
-    abrirProyectoEnEspacioTrabajo(encontrado, 0, "guias");
+    abrirProyectoEnEspacioTrabajo(encontrado, 0, encontrado.faseActual==="Socialización" ? "social" : encontrado.faseActual==="Desarrollo" ? "fases" : "guias");
 }
 
 function crearOtroProyectoConMismosGrupos() {
@@ -1236,42 +1272,6 @@ function reutilizarGruposDeProyecto(id) {
     });
 }
 
-function exportarRespaldoJson() {
-    const blob = new Blob([JSON.stringify(proyectosCache, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `ProyectaEC_Respaldo_${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-}
-
-function importarRespaldoJson(event) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-        try {
-            const importados = JSON.parse(e.target.result);
-            if (!Array.isArray(importados)) throw new Error("Formato de archivo no válido.");
-            let agregados = 0;
-            for (const p of importados) {
-                if (p && p.id && p.codigo && Array.isArray(p.grupos)) {
-                    await guardarProyectoEnAlmacenamiento(p);
-                    agregados++;
-                }
-            }
-            await sincronizarListaProyectos();
-            renderizarListaProyectosGuardados();
-            alert(`Copia de respaldo importada correctamente (${agregados} proyecto(s) procesado(s)).`);
-        } catch (err) {
-            alert("No se pudo importar el archivo: " + err.message);
-        }
-    };
-    reader.readAsText(file);
-}
-
-// ============================================================================
 // 5. ESPACIO DE TRABAJO DEL PROYECTO ACTIVO (4 SESIONES × 50 MIN Y CORREO LIMPIO)
 // ============================================================================
 function construirEstructura4Sesiones(materias, grupoObj) {
@@ -1282,7 +1282,7 @@ function construirEstructura4Sesiones(materias, grupoObj) {
             numero: 1,
             titulo: "Sesión 1: Organización del equipo y comprensión inicial (hasta 50 min)",
             proposito: `Conformar roles, comprender el propósito sobre ${grupoObj.enfoque} y registrar ideas previas.`,
-            actividades: `Bloque 1 (Roles del equipo) y Bloque 2 (Conocimientos previos) en ${materias.join(", ")}.`,
+            actividades: `Bloque 1 (Roles del equipo) y Bloque 2 (Conocimientos previos) en ${materias.map(nombreArea).join(", ")}.`,
             indicadores: [
                 "Distribuyeron y registraron los roles acordados en el Bloque 1.",
                 "Comprendieron el propósito y la pregunta central de investigación.",
@@ -1306,12 +1306,12 @@ function construirEstructura4Sesiones(materias, grupoObj) {
             numero: 3,
             titulo: "Sesión 3: Análisis y aplicación (hasta 50 min)",
             proposito: "Resolver las tareas aplicadas de cada asignatura, explicar procedimientos y justificar respuestas con evidencias.",
-            actividades: `Bloque 6B (Argumentación con evidencias) y Bloque 6C (Aplicación disciplinar en ${materias.join(", ")}).`,
+            actividades: `Bloque 6B (Argumentación con evidencias) y Bloque 6C (Aplicación disciplinar en ${materias.map(nombreArea).join(", ")}).`,
             indicadores: [
                 "Resolvieron las actividades aplicadas integrando los datos investigados.",
                 tieneMate ? "Explicaron y dejaron escrito el procedimiento matemático completo con unidades." : "Estructuraron la producción aplicada con claridad y vocabulario técnico.",
                 "Justificaron sus respuestas y conclusiones con al menos dos evidencias verificables.",
-                tieneLengua ? "Articularon los hallazgos cuantitativos y textuales de forma coherente." : "Aplicaron los conceptos disciplinares sin repetir información."
+                tieneLengua && tieneMate ? "Articularon los hallazgos cuantitativos y textuales de forma coherente." : "Aplicaron los conceptos disciplinares sin repetir información."
             ]
         },
         {
@@ -1331,6 +1331,7 @@ function construirEstructura4Sesiones(materias, grupoObj) {
 
 function abrirProyectoEnEspacioTrabajo(proyecto, grupoIdx = 0, pestana = "guias") {
     proyectoActivo = proyecto;
+    proyecto.materias = Object.freeze(materiasDelProyecto(proyecto));
     grupoActivoIdx = Math.min(grupoIdx, proyecto.grupos.length - 1);
     pestanaActiva = pestana;
 
@@ -1340,7 +1341,7 @@ function abrirProyectoEnEspacioTrabajo(proyecto, grupoIdx = 0, pestana = "guias"
     document.getElementById("activoCodigoBadge").textContent = `Código: ${proyecto.codigo}`;
     document.getElementById("activoFaseBadge").textContent = `Fase actual: ${proyecto.faseActual || "Investigación"}`;
     document.getElementById("activoTituloHeading").textContent = proyecto.nombre;
-    document.getElementById("activoMetaSub").textContent = `${proyecto.grado} Año EGB • Asignaturas: ${proyecto.materias.join(", ")} • Duración total del proyecto: ${proyecto.duracionTotal}`;
+    document.getElementById("activoMetaSub").textContent = `${proyecto.grado} Año EGB • Asignaturas: ${proyecto.materias.map(nombreArea).join(", ")} • Duración total del proyecto: ${proyecto.duracionTotal}`;
     mostrarEstadoGuardado("saved", "Proyecto guardado");
 
     const selGrupo = document.getElementById("activoGrupoSelect");
@@ -1356,8 +1357,9 @@ function abrirProyectoEnEspacioTrabajo(proyecto, grupoIdx = 0, pestana = "guias"
 function actualizarResumenGrupoActivo() {
     if (!proyectoActivo) return;
     const g = proyectoActivo.grupos[grupoActivoIdx];
+    document.getElementById("activoGrupoResumen").hidden = ["fases","social"].includes(pestanaActiva);
     document.getElementById("activoGrupoResumen").textContent =
-        `Integrantes: ${g.integrantes || "Por definir"} | Apoyo: ${g.apoyoTipo === "ninguno" ? "Estándar" : g.apoyoTipo.toUpperCase()}`;
+        `Integrantes: ${g.integrantes || "Por definir"} | Apoyo: ${g.apoyoTipo === "ninguno" ? "Estándar" : (g.apoyoTipo || "ninguno").toUpperCase()}`;
 }
 
 function cambiarGrupoActivo(nuevoIdx) {
@@ -1369,20 +1371,33 @@ function cambiarGrupoActivo(nuevoIdx) {
 
 function cambiarPestanaProyecto(pestana) {
     pestanaActiva = pestana;
+    actualizarResumenGrupoActivo();
     document.getElementById("tabBtnGuias").classList.toggle("active", pestana === "guias");
     document.getElementById("tabBtnSesiones").classList.toggle("active", pestana === "sesiones");
     document.getElementById("tabBtnEvaluacion").classList.toggle("active", pestana === "evaluacion");
     document.getElementById("tabBtnFases").classList.toggle("active", pestana === "fases");
 
+    document.getElementById("tabBtnSocial").classList.toggle("active",pestana==="social");
     const cont = document.getElementById("contenidoPestanaActiva");
     if (pestana === "guias") cont.innerHTML = renderizarPestanaGuias();
     else if (pestana === "sesiones") cont.innerHTML = renderizarPestanaSesiones();
     else if (pestana === "evaluacion") cont.innerHTML = renderizarPestanaEvaluacion();
     else if (pestana === "fases") cont.innerHTML = renderizarPestanaContinuarFases();
+    else if(pestana==="social") cont.innerHTML=vistaSocial();
 
     guardarEstadoNavegacion();
 }
 
+function fijarListaInicial(){
+    const g=proyectoActivo.grupos[grupoActivoIdx];
+    if(integrantesFijos(g).length) return;
+    const nombres=listaInicial(document.getElementById("listaPendiente").value);
+    if(!nombres.length) return alert("Escribe una cantidad o una lista.");
+    if(!confirm("Se conservarán "+nombres.length+" integrantes durante todo el proyecto. ¿Confirmar?")) return;
+    g.integrantes=nombres.join(", ");
+    guardarProyectoActualManual();
+    cambiarPestanaProyecto("guias");
+}
 function renderizarPestanaGuias() {
     const g = proyectoActivo.grupos[grupoActivoIdx];
     const tarjetas = proyectoActivo.materias.map(mat => {
@@ -1391,7 +1406,7 @@ function renderizarPestanaGuias() {
         return `
             <div class="group-config-card">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
-                    <h4>Guía de Investigación: ${escaparHtml(mat)} — ${escaparHtml(g.letra)}</h4>
+                    <h4>Guía de Investigación: ${escaparHtml(nombreArea(mat))} — ${escaparHtml(g.letra)}</h4>
                     <button type="button" class="btn btn-primary" onclick="imprimirGuiaEstudiante('${mat}')">Imprimir o guardar guía en PDF</button>
                 </div>
                 <p style="margin:0 0 6px 0;"><strong>Objetivo:</strong> ${escaparHtml(guia.objetivo)}</p>
@@ -1405,8 +1420,9 @@ function renderizarPestanaGuias() {
         <div class="panel">
             <div class="banner-info">
                 <strong>Fase de Investigación:</strong> Organizada en cuatro sesiones de hasta 50 minutos.<br>
-                <strong>Producto que prepara ${escaparHtml(g.letra)} para Desarrollo:</strong> ${escaparHtml(g.productoFinal)}
+                <strong>Producto que prepara ${escaparHtml(g.letra)} para Desarrollo:</strong> ${escaparHtml(planEquipo(proyectoActivo,g).titulo)}
             </div>
+            ${integrantesFijos(g).length?"":'<label>Completa la lista inicial de este equipo. Escribe una cantidad o nombres separados por comas.<input id="listaPendiente"></label><button class="btn btn-primary" onclick="fijarListaInicial()">Confirmar integrantes</button>'}
             ${tarjetas}
             <div style="margin-top:12px;">
                 <button type="button" class="btn btn-outline" onclick="imprimirSolucionarioGrupo()">Imprimir solucionario docente (${escaparHtml(g.letra)})</button>
@@ -1733,69 +1749,526 @@ async function enviarEvaluacionPorCorreo() {
     // ============================================================================
 // 6. AVANCE NO DESTRUCTIVO A FASES 2 Y 3 (DESARROLLO Y SOCIALIZACIÓN)
 // ============================================================================
+// Propuestas complementarias de Ecuador en acción, filtradas por las asignaturas del proyecto.
+// Datos simulados para interpretar registros y proponer mejoras en la escuela.
+const retosEGB={
+ "5to":[
+ ["Del cacao a la semilla","Secuencia ilustrada del cacao","El grupo de la Costa abrió una mazorca de muestra. Separó las semillas y preparó recipientes con tierra para observar la germinación.","semillas sembradas",12,18,"etiquetar cada recipiente con su fecha","¿Qué pasos siguieron desde la mazorca hasta la siembra?"],
+ ["Huerto de la Sierra","Calendario de riego de la papa","En el huerto escolar de la Sierra, dos equipos revisaron la humedad de la tierra y anotaron cada visita. Algunas plantas se revisaron dos veces y otras quedaron sin revisar.","revisiones del suelo",16,24,"organizar turnos por surco","¿Cómo evitarían que un surco quede sin revisar?"],
+ ["Huellas en la selva","Álbum de rastros de la Amazonía","En un sendero amazónico, el equipo dibujó huellas en el barro sin seguir a los animales. Una misma huella podía aparecer en varios dibujos.","dibujos de huellas",9,15,"anotar el lugar de cada dibujo","¿Por qué contar dibujos no indica cuántos animales hay?"],
+ ["Playa sin residuos","Afiche de cuidado de una playa insular","En una jornada escolar de Galápagos se registraron envolturas olvidadas en la arena. Los visitantes propusieron llevar una bolsa para regresar con sus residuos.","envolturas registradas",20,11,"recordar al inicio del recorrido que cada visitante retire sus residuos","¿Qué mensaje pondrían a la entrada de la playa?"],
+ ["Semillas del Ecuador","Mural de intercambio de semillas","Cuatro aulas prepararon sobres de semillas para una feria simulada de las regiones del Ecuador. Algunos sobres tenían el nombre de la planta, pero faltaba la región de origen.","sobres con región identificada",14,25,"añadir símbolos para cada región","¿Qué dos datos necesita una etiqueta para reconocer el origen?"]
+ ],
+ "6to":[
+ ["Agua en la huerta costera","Informe visual de ahorro de agua","Una huerta de la Costa ensayó dos formas de riego en parcelas del mismo tamaño. El primer registro corresponde a una manguera y el segundo a un sistema de goteo. El equipo quiere comprobar si las plantas reciben suficiente agua.","litros utilizados",80,60,"comparar también la humedad del suelo","¿Qué dato adicional necesitan antes de recomendar un método?"],
+ ["Senderos del páramo","Plano de una ruta de bajo impacto","Una brigada de la Sierra registró pasos fuera del sendero del páramo antes y después de instalar señales. El total de visitantes no se anotó. El curso quiere evitar que se pise la vegetación.","salidas del sendero",40,20,"contar visitantes además de salidas","¿Qué otra causa podría explicar la diferencia entre los dos registros?"],
+ ["Biblioteca de sonidos amazónicos","Catálogo ilustrado de paisajes sonoros","Un curso comparó grabaciones realizadas a la misma hora en dos lugares de la Amazonía. En el segundo lugar se escuchaban motores. Contaron sonidos de aves, pero una sola ave puede cantar muchas veces.","cantos registrados",60,45,"repetir las grabaciones varias mañanas","¿Por qué los cantos no equivalen al número de aves?"],
+ ["Luz y costa insular","Propuesta de iluminación para una playa","Dos equipos observaron desde un mirador cuántas luces se veían desde una playa de Galápagos. En la segunda prueba se orientaron varias lámparas hacia el suelo. El curso busca reducir la luz dirigida a la arena.","luces visibles",32,8,"comparar las mismas lámparas a la misma hora","¿Qué condiciones deben mantenerse para comparar las pruebas?"],
+ ["Feria de las cuatro regiones","Panel de decisiones sobre empaques","En una feria escolar de productos ecuatorianos, las aulas probaron envoltorios reutilizables. En la segunda jornada quedaron menos empaques desechables. Se desconoce si asistió la misma cantidad de personas.","empaques desechables",100,60,"anotar la asistencia en cada jornada","¿Basta con dos conteos para atribuir el cambio al nuevo envoltorio?"]
+ ]};
+function retoNivel(grado,i){
+ const [tema,titulo,lectura,unidad,a,b,accion,pregunta]=retosEGB[grado][i];
+ const simple=grado==="5to",cambio=Math.abs(a-b),dato=a+" y "+b+" ("+unidad+")";
+ const tareas=[simple?"Escriban tres frases en orden con inicio, acción y resultado.":"Escriban una recomendación con dos evidencias y una limitación de los registros.",
+ simple?"Representen los dos conteos con barras y calculen la diferencia.":"Dibujen dos barras y calculen el porcentaje de reducción respecto al primer registro.",
+ "Distingan una observación sobre el ambiente de una explicación que falta comprobar.",
+ "Identifiquen a quién afecta la situación y propongan una responsabilidad para la comunidad.",
+ "Creen dos símbolos que distingan los registros y expliquen su significado."];
+ return {tema,titulo,lectura,unidad,a,b,accion,pregunta,dato,tareas,simple,resultado:simple?cambio+" de diferencia":cambio+" ÷ "+a+" × 100 = "+(100*cambio/a)+" %"};
+}
+function planNivel(p,g){
+ const r=retoNivel(p.grado,g.retoIdx);
+ const areas=materiasDelProyecto(p).map(a=>({area:nombreArea(a),tarea:r.tareas[areasProyecto.indexOf(a)]}));
+ return {tema:r.tema,titulo:r.titulo,tipo:"panel",areas,meta:"Preparen un recurso para la feria escolar sobre «"+r.tema+"». Expliquen el problema y valoren la propuesta de "+r.accion+".",
+ preguntas:[r.pregunta,"¿Qué muestran los dos registros de la guía sobre "+r.unidad+"?"],
+ boceto:"Planifiquen el título, la ubicación de los dos registros y la propuesta del equipo.",
+ revision:["Se distingue el primer registro del segundo.","La propuesta se apoya en lo observado y respeta los datos del caso."],
+ mejora:"¿Qué cambiaron para explicar mejor su propuesta sobre «"+r.tema+"»?",
+ pistas:[r.pregunta+" Expliquen cómo organizaron los datos en su producto.","Incluimos el texto escrito y explicamos su mensaje.","Mostramos el gráfico y explicamos "+(r.simple?"la diferencia entre los conteos.":"cómo calculamos el porcentaje de reducción."),"Distinguimos una observación ambiental de una hipótesis.","Indicamos quién puede actuar en la comunidad y cómo.","Explicamos los símbolos de cada registro.", "¿Qué opinan de la idea de "+r.accion+"?"]};
+}
+function bancoNivel(grado,roles){
+ return retosEGB[grado].map((_,i)=>{
+ const r=retoNivel(grado,i);
+ const guiasPorMateria={};
+ areasProyecto.forEach((area,k)=>{
+ const preguntas=[
+ ["¿Qué se contó?",r.unidad,"promesas de compra","horas de clase"],
+ ["¿Cuál es el primer registro?",r.a,r.b,r.a+r.b],
+ ["¿Cuál es el segundo registro?",r.b,r.a,r.a+r.b],
+ ["¿Cómo cambió el conteo?",r.b>r.a?"Aumentó":"Disminuyó","Se mantuvo igual",r.b>r.a?"Disminuyó":"Aumentó"],
+ ["¿Qué permite comparar los registros?","Usan la misma unidad","Están en orden alfabético","Tienen títulos iguales"],
+ ["¿Qué información se puede verificar?","Los dos conteos","El resultado del próximo registro","La opinión de cada visitante"]];
+ const mcq=preguntas.map(([enunciado,...ops],j)=>{
+ const pos=(i+j+k)%3;ops.splice(pos,0,ops.shift());
+ return {num:"Ítem "+(j+3),enunciado,opciones:ops.map((v,n)=>"ABC"[n]+") "+v)};
+ });
+ guiasPorMateria[area]=armarGuiaViable4Sesiones({asignatura:nombreArea(area),objetivo:r.tareas[k],preguntaCentral:r.pregunta,materiales:"Papel, lápiz, regla y colores.",rolesEquipo:roles,
+ previos:["¿Qué sabes sobre «"+r.tema+"»?","¿Qué dato registrarías para investigar el problema?"],
+ procedenciaTexto1:"Caso escolar ficticio · "+r.tema,lecturaCompleta:"<p>"+r.lectura+"</p><p>La bitácora muestra dos registros en orden. El primero fue de "+r.a+" y el segundo de "+r.b+". Ambos cuentan "+r.unidad+".</p>",
+ glosario:[{term:"Registro",def:"Dato anotado durante una observación."},{term:"Evidencia",def:"Dato que permite respaldar una idea."},{term:"Propuesta",def:"Acción que se sugiere para mejorar una situación."}],
+ preguntasMcq:mcq,itemInferencia:r.pregunta,procedenciaTexto2:"Propuesta simulada del consejo estudiantil",texto2Completo:"El consejo propone "+r.accion+". Para saber si la idea funciona, sugiere hacer un tercer registro de "+r.unidad+" y explicar las condiciones de la observación. Todavía no dispone del resultado.",
+ criteriosComparacion:["Quién registra o propone","Dato disponible o pendiente","Acción realizada o propuesta"],itemArgumentacion:"¿Apoyas la propuesta del consejo? Usa un dato de la bitácora y una idea del consejo.",
+ aplicacionHtml:["12. Elige la información que necesitas para tu trabajo.", "13. "+r.tareas[k],"14. Explica cómo incorporarás tu aporte al producto «"+r.titulo+"»."].map((v,n)=>"<p>"+v+"</p>"+'<div class="write-lines"></div>'.repeat(n===1?6:2)).join("")});
+ });
+ return {letra:LETRAS_GRUPOS[i],enfoque:ENFOQUES_REGIONALES[i].region,guiasPorMateria};
+ });
+}
+
+function planEquipo(p,g){
+    if(Number.isInteger(g.retoIdx)&&retosEGB[p.grado])return planNivel(p,g);
+    const lengua=materiasDelProyecto(p).includes("Lengua y Literatura");
+    const region=g.enfoque;
+    let plan;
+    if(/Costa|Litoral/i.test(region)) plan={
+        tema:"Costa · El camarón", tipo:"maqueta", titulo:"Maqueta del criadero de camarones"+(lengua?" con poema del estuario":""),
+        meta:"Construyan sobre cartón un criadero junto al manglar para explicar cómo producir camarones y cuidar el estuario.",
+        preguntas:["¿Qué necesita el camarón para vivir en el estanque?","¿Qué parte del manglar conservarán en la maqueta y por qué?"],
+        boceto:"Dibujen el estanque, la entrada de agua y el manglar. Marquen dónde irán los rótulos.",
+        revision:["El recorrido del agua se entiende siguiendo las flechas.","Los rótulos explican cómo protegemos el manglar."],
+        mejora:"¿Qué cambiaron para distinguir el estanque del manglar?",
+        tareas:["Añadan al borde un poema de cuatro versos sobre el estuario y el trabajo de las familias.","Dibujen un estanque de 12 cm por 8 cm. Rotulen sus lados y calculen su área en cm².","Relacionen el agua y el hábitat del camarón con dos flechas explicativas.","Señalen un trabajo de la comunidad y cómo ayuda a cuidar el manglar.","Distingan agua, suelo y raíces con tres texturas reutilizadas."]};
+    else if(/Sierra|Interandina|Tigua/i.test(region)) plan={
+        tema:"Sierra · Máscaras de Tigua", tipo:"mascara", titulo:"Máscara de Tigua en relieve con ficha cultural",
+        meta:"Construyan en cartón una máscara inspirada en un animal observado en las obras de Tigua. Expliquen su elección en una tarjeta.",
+        preguntas:["¿Qué animal vieron en una obra de Tigua y qué rasgo lo distingue?","¿Qué color o forma de esa obra usarán en su máscara y dónde?"],
+        boceto:"Dibujen el contorno del animal y señalen qué partes harán en relieve y cómo las fijarán.",
+        revision:["Se reconoce al animal por dos rasgos del boceto.","La tarjeta distingue lo observado en Tigua de nuestras propias ideas."],
+        mejora:"¿Qué detalle cambiaron para reconocer mejor al animal?",
+        tareas:["Escriban una leyenda propia de tres párrafos sobre el animal y adjúntenla a la tarjeta.","Midan ancho y alto en cm. Tracen el eje central y comparen ambos lados.","Relacionen un rasgo del animal con su función en su hábitat.","Indiquen de dónde procede el ejemplo de Tigua y citen la fuente consultada.","Combinen dos colores y un relieve para destacar los rasgos del animal."]};
+    else if(/Amaz|Oriente|uña de gato/i.test(region)) plan={
+        tema:"Amazonía · Uña de gato", tipo:lengua?"leyenda":"herbario",
+        titulo:lengua?"Leyenda ilustrada sobre la uña de gato":"Lámina de herbario de la uña de gato",
+        meta:lengua?"Creen una leyenda propia que explique con fantasía cómo la uña de gato obtuvo sus espinas curvas. Ayuden al lector a entender por qué debemos cuidar sus raíces.":"Preparen una lámina que enseñe a reconocer la uña de gato y explique cómo protegerla en un vivero amazónico.",
+        preguntas:["¿Qué forma tienen las espinas de la uña de gato y cómo se relacionan con su nombre?","Según la guía, ¿qué parte de la uña de gato debe quedar intacta para que vuelva a crecer?"],
+        boceto:lengua?"Planeen tres escenas. ¿Quién encuentra la liana? ¿Qué problema resuelve con sus espinas? ¿Cómo protege sus raíces al final?":"Dibujen la liana, amplíen una espina y marquen la raíz. Agreguen una frase que explique el rebrote.",
+        revision:lengua?["El personaje resuelve un problema y protege la planta.","Al pie distinguimos dos datos investigados y un hecho inventado."]:["Los rótulos identifican la liana, las espinas y la raíz.","Explicamos el rebrote de la uña de gato con un dibujo."],
+        mejora:lengua?"¿Qué escena cambiaron para explicar mejor el cuidado de la uña de gato?":"¿Qué rótulo mejoraron para reconocer la uña de gato?",
+        tareas:["Escriban tres párrafos con inicio, problema y desenlace. Ilustren una escena y firmen como autores.","Dibujen el vivero circular de la guía en un recuadro. Si el radio es 4 m, calculen el área con 3,14 × 4 × 4 y anoten los m².","Señalen en la ilustración las espinas curvas y la raíz que permite el rebrote.","Expliquen al pie cómo protege un vivero comunitario la uña de gato. Citen su fuente.","Usen un primer plano de las espinas y un fondo de selva para destacar la liana."]};
+    else if(/Galápagos|Insular/i.test(region)) plan={
+        tema:"Galápagos · Hábitat insular",tipo:"maqueta",titulo:"Diorama de Galápagos con ruta de visita responsable",
+        meta:"Representen una isla en una caja. Muestren cómo observar a una especie de Galápagos sin invadir su espacio.",
+        preguntas:["¿Qué especie de Galápagos eligieron y en qué ambiente vive?","¿Qué riesgo representan las visitas para esa especie y cómo lo evitarán?"],
+        boceto:"Dibujen el refugio del animal, la ruta de visita y una señal de protección.",
+        revision:["El sendero evita el refugio del animal.","La señal explica cómo proteger a la especie elegida."],
+        mejora:"¿Qué cambiaron en la ruta para proteger mejor al animal?",
+        tareas:["Escriban una entrevista imaginaria de tres preguntas a un guía sobre la especie y su protección.","Si 24 visitantes recorren la ruta en grupos de 6, calculen cuántos turnos se necesitan. Rotulen el acceso.","Representen un rasgo de la especie y expliquen cómo le ayuda en su ambiente.","Añadan una norma de visita y expliquen a quién beneficia.","Distingan el sendero, el refugio y el fondo con texturas y colores."]};
+    else plan={
+        tema:"Ecuador · Intercambio regional",tipo:"mapa",titulo:"Mapa en relieve del intercambio entre las cuatro regiones",
+        meta:"Construyan un mapa del Ecuador para mostrar cómo se conectan Costa, Sierra, Amazonía y Galápagos.",
+        preguntas:["¿Qué producto o servicio aporta cada región según sus fuentes?","¿Qué dos regiones conectarán y cómo se realiza ese intercambio?"],
+        boceto:"Ubiquen las cuatro regiones y tracen dos rutas con flechas, origen y destino.",
+        revision:["Los símbolos de las cuatro regiones aparecen en la leyenda.","Las flechas explican qué se intercambia y hacia dónde."],
+        mejora:"¿Qué símbolo o ruta cambiaron para que se entienda el intercambio?",
+        tareas:["Escriban el viaje de un producto en cinco oraciones y péguenlo junto a la ruta.","Midan las dos rutas en cm sobre el mapa y calculen la diferencia de longitud.","Relacionen un recurso regional con su ambiente en una etiqueta.","Identifiquen a quienes producen, transportan y reciben un producto.","Distingan las cuatro regiones con relieves y símbolos."]};
+    plan.areas=materiasDelProyecto(p).map(a=>({area:nombreArea(a),tarea:plan.tareas[areasProyecto.indexOf(a)]}));
+    return plan;
+}
+function datosDesarrollo(g) {
+    const plan=planEquipo(proyectoActivo,g);
+    const d=g.desarrollo??={};
+    d.versiones??={};
+    d.tipo=plan.tipo;
+    g.productoFinal=plan.titulo;
+    const ficha=d.versiones[d.tipo]??={nombre:plan.titulo};
+    return {d,ficha,plan,formato:[plan.titulo,"",plan.boceto,...plan.revision]};
+}
+function editarDesarrollo(campo, valor, comun = false) {
+    const {d, ficha} = datosDesarrollo(proyectoActivo.grupos[grupoActivoIdx]);
+    (comun ? d : ficha)[campo] = valor;
+    programarAutoguardado();
+}
+const areasProyecto = ["Lengua y Literatura","Matemática","Ciencias Naturales","Ciencias Sociales","Educación Cultural y Artística"];
+function nombreArea(area) {
+    return area === "Ciencias Sociales" ? "Estudios Sociales" : area;
+}
+function materiasDelProyecto(p) {
+    return areasProyecto.filter(area => p.materias.includes(area) || p.materias.includes(nombreArea(area)));
+}
+const funcionesProducto = {
+ panel:[["Investigación","Identifico el problema y las dos fuentes."],["Registro","Reviso ambos datos y sus unidades."],["Diseño","Distribuyo las evidencias y las ilustraciones."],["Revisión","Compruebo que la propuesta se apoye en los registros."]],
+ leyenda:[["Investigación","Verifico los datos de la liana en la guía."],["Escritura","Redacto el inicio, el conflicto y el desenlace."],["Ilustración","Dibujo al personaje junto a la uña de gato."],["Edición","Distingo los datos de la planta y los hechos inventados."]],
+ mascara:[["Investigación","Investigo los motivos de Tigua y explico el que elegimos."],["Medidas y dibujo","Mido el ancho y el alto de la base y trazo la plantilla."],["Modelado","Construyo la base y doy relieve a los rasgos del personaje."],["Pintura y texto","Pinto los detalles y escribo qué representa la máscara."]],
+ maqueta:[["Investigación","Verifico con las fuentes qué partes debemos representar."],["Plano y medidas","Mido la base y dibujo dónde irá cada pieza."],["Construcción","Armo y fijo las piezas siguiendo el plano."],["Redacción","Escribo los rótulos y preparo el texto que explica el modelo."]],
+ poema:[["Inspiración","Leo poemas de autores reconocidos y anoto recursos sin copiar versos."],["Escritura","Transformo los hallazgos en versos originales con el equipo."],["Ritmo y lectura","Leo las estrofas en voz alta y propongo pausas y cambios."],["Edición","Reviso imágenes, ortografía y orden de los versos."]],
+ cancion:[["Investigación","Elijo datos que apoyen el mensaje de la canción."],["Letra","Escribo las estrofas y el estribillo con ideas del grupo."],["Ritmo","Propongo un pulso y marco las entradas de cada voz."],["Ensayo","Dirijo una prueba y reviso que se entienda la letra."]],
+ mapa:[["Investigación","Contrasto ubicaciones y nombres en las fuentes."],["Cartografía","Mido la base y trazo los contornos del mapa."],["Relieve","Modelo las alturas y ubico las conexiones."],["Rotulación","Escribo la leyenda y compruebo cada símbolo."]],
+ herbario:[["Investigación","Compruebo las especies y registro mis fuentes."],["Ilustración","Dibujo los rasgos distintivos de cada planta."],["Redacción","Escribo las fichas y las relaciono con el entorno."],["Edición","Ordeno las láminas y preparo el índice."]],
+ otro:[["Investigación","Verifico los datos que usaremos."],["Diseño","Propongo un boceto y organizo los recursos."],["Elaboración","Creo la primera versión con el equipo."],["Comunicación","Redacto la explicación y compruebo que se entienda."]]
+};
+function rolesDelProducto(tipo){
+ return [["Coordinación","Acuerdo tareas y plazos con todos y reviso los avances."],...funcionesProducto[tipo]];
+}
+function listaInicial(valor) {
+    const texto = String(valor || "").trim();
+    if (/^\d{3,}$/.test(texto)) return [];
+    if (/^\d{1,2}$/.test(texto)) return Array.from({length:Number(texto)},(_,i)=>"Integrante "+(i+1));
+    return texto.split(/[,;\n|]+/).map(n=>n.trim()).filter(Boolean);
+}
+function integrantesFijos(g) {
+    const lista=listaInicial(g.integrantes);
+    if (lista.length) return lista;
+    // Los proyectos antiguos podían tener la lista solo en el borrador de un producto.
+    const previo=Object.values(g.desarrollo?.versiones || {}).find(v=>v.compromisos?.some(c=>c.nombre?.trim()));
+    return previo ? previo.compromisos.map((c,i)=>c.nombre || "Integrante "+(i+1)) : [];
+}
+const criteriosDeProducto = {
+    panel:["Evidencia y propuesta","El producto distingue ambos registros y sustenta una propuesta con ellos.","Presenta ambos registros y una propuesta con explicación parcial.","Presenta un registro y una idea poco conectada.","Muestra fragmentos sin distinguir la propuesta de los datos."],
+    leyenda:["Leyenda de la uña de gato","La narración explica las espinas con fantasía, resuelve el conflicto e integra el cuidado de la raíz.","La historia tiene tres momentos y relaciona la planta con el conflicto.","Falta resolver el conflicto o explicar la función de la planta.","Presenta ideas sueltas sin una historia sobre la liana."],
+    maqueta:["Representación espacial","Las piezas y los rótulos permiten identificar las partes y explicar cómo se relacionan.","Las partes principales están ubicadas y rotuladas, aunque una relación queda poco clara.","Se reconocen algunas partes, pero su ubicación o rotulación confunde.","El modelo presenta piezas aisladas sin relación identificable."],
+    mascara:["Diseño de la máscara","La forma, el relieve y los acabados permiten reconocer el personaje y justifican el diseño elegido.","El personaje se reconoce y el diseño corresponde al boceto con detalles menores pendientes.","Se distinguen algunos rasgos, pero faltan elementos importantes del diseño.","El boceto apenas se refleja en la pieza elaborada."],
+    poema:["Construcción poética","Organiza versos e imágenes expresivas en torno a una idea clara y sostenida.","Los versos comunican una idea con alguna imagen expresiva.","La idea aparece en versos sueltos con escasa conexión.","Presenta palabras o fragmentos sin una idea poética reconocible."],
+    cancion:["Letra y ritmo","Estrofas y estribillo mantienen el mensaje y se ajustan al ritmo elegido.","El mensaje se entiende, con desajustes puntuales entre letra y ritmo.","Se reconoce parte del mensaje, pero la letra y el ritmo se interrumpen varias veces.","Hay fragmentos de letra o ritmo sin una estructura común."],
+    mapa:["Ubicación y leyenda","Las ubicaciones, los símbolos y la leyenda permiten interpretar las conexiones sin ayuda.","Las ubicaciones son comprensibles con una imprecisión menor en la leyenda.","Se identifican algunos puntos, pero los símbolos generan dudas.","Faltan referencias esenciales para interpretar el mapa."],
+    herbario:["Identificación y fichas","Las ilustraciones muestran rasgos distintivos y cada ficha los relaciona con su especie y entorno.","Las fichas permiten reconocer las especies, con detalles menores pendientes.","Solo algunas ilustraciones coinciden con la descripción de la ficha.","Las fichas no permiten reconocer las especies representadas."],
+    otro:["Requisitos del producto acordado","Cumple los requisitos anotados y demuestra su propósito.","Cumple lo esencial con un detalle pendiente.","Cumple parte de los requisitos y requiere ajustes para usarse.","Solo presenta un inicio del producto acordado."]
+};
+function criteriosDesarrollo(tipo) {
+    return [
+        [2,"Uso de la investigación","Dos o más hallazgos verificables orientan decisiones concretas del producto.","Relacionan un hallazgo verificable con una decisión del producto.","Mencionan información pertinente sin mostrar cómo la usaron.","La relación con lo investigado resulta confusa."],
+        [1,"Aportes de las áreas elegidas","Se reconocen aportes correctos de todas las áreas indicadas y su relación con el producto.","Aparecen todas las áreas indicadas con una imprecisión menor.","Se desarrollan parcialmente los aportes previstos en la ficha.","Se mencionan las áreas sin aplicar sus contenidos."],
+        [2,...criteriosDeProducto[tipo]],
+        [1,"Revisión del producto","Comparan el borrador con el resultado y justifican una mejora concreta.","Muestran una mejora visible y explican qué cambiaron.","Detectan un aspecto por mejorar, pero el cambio es parcial.","Entregan una primera versión sin revisar el problema detectado."],
+        [1,"Responsabilidad individual","Realiza la parte acordada en la ficha y explica su contribución con evidencia.","Realiza lo esencial de su tarea y reconoce su aporte.","Entrega parte de lo acordado y deja una tarea pendiente.","Inicia su tarea sin concretar el aporte previsto."],
+        [1,"Compromiso y colaboración","Cumple el acuerdo original o renegociado, coordina con el equipo y apoya la entrega.","Cumple su acuerdo y comunica su avance al grupo.","Cumple parcialmente y comunica tarde los pendientes.","Su participación es puntual y deja acuerdos sin atender."],
+        [1,"Creatividad","Transforman un hallazgo en una solución propia y justifican su elección.","Incorporan una idea propia relacionada con el tema.","Introducen un cambio que apenas se relaciona con el tema.","Reproducen un ejemplo sin adaptarlo al propósito."],
+        [1,"Comunicación","Explica su aporte con un ejemplo y responde a una pregunta mediante palabras, dibujos o apoyos.","Explica su aporte y su relación con el producto.","Describe una tarea sin aclarar cómo contribuye al producto.","Menciona su rol sin describir su aporte."]
+
+    ];
+}
+function registroDesarrollo(ficha) {
+    return ficha.rubrica ??= {grupo:{}, individuales:{}, evidencia:"", requisitos:""};
+}
+function puntosDev(tipo,r,i){
+    let grupo=0,individual=0;
+    const faltan=[];
+    for(const [j,[peso,nombre]] of criteriosDesarrollo(tipo).entries()){
+        const comun=j<4||j===6;
+        const nivel=String((comun?r.grupo:r.individuales[i])?.[j]??"");
+        if(!/^[0-4]$/.test(nivel)){faltan.push(nombre);continue;}
+        if(comun) grupo+=peso*Number(nivel)/4;
+        else individual+=peso*Number(nivel)/4;
+    }
+    const num=n=>n.toFixed(2).replace(".",",");
+    const total=num(grupo+individual)+" / 10";
+    return {grupo:num(grupo),individual:num(individual),total,faltan};
+}
+function notaDesarrollo(tipo,r,i){
+    const a=puntosDev(tipo,r,i);
+    return a.faltan.length?"Parcial · "+a.total+" · Faltan "+a.faltan.length:a.total;
+}
+function resumenImpreso(tipo,r,i,nombre){
+    const a=puntosDev(tipo,r,i);
+    return `<div class="grade-box no-break"><b>Estudiante · ${escaparHtml(nombre)}</b>
+    <div>Producto grupal · ${a.grupo} / 7 &nbsp; | &nbsp; Aporte individual · ${a.individual} / 3</div>
+    <strong style="font-size:16pt">${a.faltan.length?"Puntaje acumulado (parcial)":"Calificación final"} · ${a.total}</strong>
+    ${a.faltan.length?"<div>Falta evaluar · "+a.faltan.join(", ")+". Los criterios pendientes quedan abiertos.</div>":""}</div>`;
+}
+function registrarValorDesarrollo(i,k,v) {
+    const {d,ficha}=datosDesarrollo(proyectoActivo.grupos[grupoActivoIdx]);
+    const r=registroDesarrollo(ficha);
+    if(i===-2) r[k]=v;
+    else (i===-1?r.grupo:(r.individuales[i]??={}))[k]=v;
+    integrantesFijos(proyectoActivo.grupos[grupoActivoIdx]).forEach((_,n)=>{
+        const el=document.getElementById("notaDev"+n);
+        if(el) el.textContent=notaDesarrollo(d.tipo,r,n);
+        const resumen=document.getElementById("resumenDev"+n);
+        if(resumen) resumen.textContent=notaDesarrollo(d.tipo,r,n);
+    });
+    programarAutoguardado();
+}
+function identificarEnHoja(i,nombre){
+    const g=proyectoActivo.grupos[grupoActivoIdx];
+    (g.nombresHoja??={})[i]=nombre.trim();
+    const etiqueta=(i+1)+". "+(nombre.trim()||integrantesFijos(g)[i]);
+    document.getElementById("resumenDev"+i).previousElementSibling.textContent=etiqueta;
+    document.getElementById("personaDev"+i).textContent=etiqueta;
+    programarAutoguardado();
+}
+function rubricaDesarrollo(imprimir=false, alumno=null) {
+    const p=proyectoActivo,g=p.grupos[grupoActivoIdx],e=escaparHtml;
+    const {d,ficha,formato}=datosDesarrollo(g),r=registroDesarrollo(ficha);
+    const nombres=integrantesFijos(g).map((n,i)=>g.nombresHoja?.[i]||n),criterios=criteriosDesarrollo(d.tipo);
+    const estados=["Sin evidencia","Inicial","En proceso","Logrado","Logrado con profundidad"];
+    const entrada=(i,k,label,valor)=>imprimir
+        ? `<p style="white-space:pre-wrap;overflow-wrap:anywhere"><b>${label}</b> · ${e(valor)||"__________________________"}</p>`
+        : `<label class="field-label">${label}<textarea rows="2" oninput="registrarValorDesarrollo(${i},'${k}',this.value)">${e(valor)}</textarea></label>`;
+    function nivel(j,i){
+        const v=String((i<0?r.grupo:r.individuales[i])?.[j]??"");
+        if(imprimir) return estados[v] ? v+" · "+estados[v] : "Pendiente";
+        return `<select aria-label="${e(criterios[j][1])}" onchange="registrarValorDesarrollo(${i},${j},this.value)"><option value="">Pendiente</option>${[4,3,2,1,0].map(n=>`<option value="${n}" ${String(n)===v?"selected":""}>${n} · ${estados[n]}</option>`).join("")}</select>`;
+    }
+    const filaCriterio=([peso,t,...niveles],j)=>`<tr><th scope="row">${t} · ${peso} pt${peso===1?"":"s"}</th>${niveles.map(n=>`<td>${n}</td>`).join("")}<td>${(j<4||j===6)?nivel(j,-1):imprimir?nivel(j,alumno):"Por integrante"}</td></tr>`;
+    const matriz=[0,1,2,3,6,4,5,7].map(j=>filaCriterio(criterios[j],j)).join("");
+    const resumen=imprimir?"":nombres.map((n,i)=>`<tr><th scope="row">${i+1}. ${e(n)}</th><td id="resumenDev${i}">${notaDesarrollo(d.tipo,r,i)}</td></tr>`).join("");
+    const detalle=(i,a)=>entrada(i,"acuerdo","Rol, compromiso de la hoja y evidencia observada",a.acuerdo)+entrada(i,"retro","Fortaleza y siguiente paso",a.retro);
+    const personas=imprimir
+      ? '<h3>'+e(nombres[alumno])+'</h3>'+detalle(alumno,r.individuales[alumno]||{})
+      : '<h3>Calificación individual · '+nombres.length+' integrantes</h3><table class="rubric-table"><thead><tr><th>Estudiante</th><th>Puntaje sobre 10</th></tr></thead><tbody>'+resumen+'</tbody></table><p>Valora cada aporte sobre 1 punto. Abre el registro de cada estudiante para anotar sus compromisos e imprimir su rúbrica.</p>'+
+      nombres.map((nombre,i)=>`<fieldset style="min-width:0"><legend><span id="personaDev${i}">${i+1}. ${e(nombre)}</span> · <strong id="notaDev${i}">${notaDesarrollo(d.tipo,r,i)}</strong></legend>
+        ${/^Integrante \d+$/.test(integrantesFijos(g)[i])?`<label>Nombre de la ficha (opcional)<input value="${e(g.nombresHoja?.[i]||"")}" oninput="identificarEnHoja(${i},this.value)"></label>`:""}<div class="campos-equipo">${[4,5,7].map(k=>'<label>'+criterios[k][1]+nivel(k,i)+'</label>').join("")}</div>
+        <details><summary>Registro e impresión · Integrante ${i+1}</summary>${detalle(i,r.individuales[i]||{})}
+        <button class="btn btn-outline" onclick="imprimirEvaluacionDesarrollo(${i})">Imprimir rúbrica individual</button></details></fieldset>`).join("");
+    return `<h3>Rúbrica de Desarrollo · ${formato[0]}</h3>
+    <p>${e(p.nombre)} · ${e(g.letra)} · ${materiasDelProyecto(p).map(nombreArea).join(" · ")}</p>
+    ${imprimir?resumenImpreso(d.tipo,r,alumno,nombres[alumno]):""}
+    <p>El equipo aporta hasta 7 puntos y cada estudiante hasta 3. Un nivel 3 en un criterio de 1 punto aporta 0,75. Los apoyos y el costo de los materiales no afectan la nota.</p>
+    ${entrada(-2,"requisitos","Producto acordado y requisitos según la ficha",r.requisitos)}
+    <div class="tabla-dev"><table class="rubric-table"><thead><tr><th>Criterio</th><th>4 · Profundidad</th><th>3 · Logrado</th><th>2 · En proceso</th><th>1 · Inicial</th><th>Nivel</th></tr></thead><tbody>${matriz}</tbody></table></div>
+    <p>Usa 0 solo cuando hayas comprobado que no hay evidencia. Un criterio pendiente deja la nota abierta.</p>
+    ${entrada(-2,"evidencia","Evidencia y retroalimentación grupal",r.evidencia)}
+    ${personas}`;
+}
+function imprimirEvaluacionDesarrollo(i) {
+    abrirVentanaImpresionLista("Evaluación de Desarrollo",rubricaDesarrollo(true,i),true);
+}
+const camposEquipo = [["nombre","Mi nombre"],["rol","Mi rol"],["pieza","¿Qué parte elaboraré?"],["tarea","¿Qué haré por mi equipo?"],["aporte","¿Qué traeré o aportaré?"],["fecha","¿Para cuándo?"]];
+function fichaDesarrollo(imprimir=false) {
+    const p=proyectoActivo, g=p.grupos[grupoActivoIdx], e=escaparHtml;
+    const {d,ficha,formato,plan}=datosDesarrollo(g);
+    const integrantes=integrantesFijos(g);
+
+    const tareas=plan.areas;
+    const roles=rolesDelProducto(d.tipo);
+    if(d.tipo==="maqueta" && /Costa|Litoral/i.test(g.enfoque) && p.materias.includes("Lengua y Literatura")) roles[4][1]="Escribo los rótulos y organizo los versos sobre el estuario.";
+    const tema=plan.tema;
+    const pasos=[plan.boceto,...plan.revision,plan.mejora];
+    const apoyos={
+        lectura:"Lean una consigna a la vez y subrayen la acción.",
+        escritura:"Pueden dictar o completar «Descubrimos ___ y lo mostramos mediante ___».",
+        calculo:"Organicen los datos en tres columnas. Dato y unidad | operación | comprobación.",
+        organizacion:"Marquen un paso al terminarlo y acuerden quién verificará el siguiente."
+    };
+    const ayuda=apoyos[g.apoyoTipo] || "";
+    const ejemplo=d.tipo==="mascara" ? "Pepito coordina el trabajo, dibuja la máscara de un loro y aporta témperas. Juanito arma la base y trae papel periódico." : "";
+    const propuestas=tareas.map(({area,tarea})=>`<li><strong>${area}</strong> · ${tarea}</li>`).join("");
+    const sugerencias=roles.map(([rol,tarea])=>`<li><strong>${rol}</strong> · ${tarea}</li>`).join("");
+    const lista=pasos.map((paso,i)=>imprimir ? `<div>[ &nbsp; ] ${paso}</div>` :
+        `<label class="paso"><input type="checkbox" ${ficha["paso"+i]?"checked":""} onchange="editarDesarrollo('paso${i}',this.checked)"> ${paso}</label>`).join("");
+    if (imprimir) {
+        const titulo=plan.titulo;
+        const linea=n=>'<div class="renglon"></div>'.repeat(n);
+        const paginas=[];
+        const cab=t=>`<header><b>PROYECTAEC · FASE 2</b><b>DESARROLLO</b></header><h2>${t}</h2><div>${e(tema)} · ${e(p.grado)} EGB · ${e(g.letra)} · Fecha ________________</div>`;
+        paginas.push(cab(titulo)+`<div><b>Misión</b> · ${plan.meta}</div>
+        <div>${tareas.map(x=>'<div><b>'+x.area+'</b> · '+x.tarea+'</div>').join("")}</div>
+        <div class="renglon"><b>Nombre de nuestra creación</b></div>
+        <div><b>Consulten su guía de Investigación</b>${plan.preguntas.map(q=>"<div>"+q+"</div>"+linea(1)).join("")}</div>
+        <div><b>Boceto o borrador</b> · ${formato[2]}<div style="height:${tareas.length>3?21:38}mm;border:1px solid;margin-top:2mm"></div></div>
+        <div><b>Materiales disponibles, cantidades y fechas de trabajo</b>${linea(2)}</div>
+        <div><b>Revisamos antes de entregar</b>${formato.slice(3).map(t=>'<div>□ '+t+'</div>').join("")}
+        <div>□ Comprobamos los aportes de cada asignatura y la participación de todos.</div>${ayuda?'<i>'+ayuda+'</i>':''}</div>
+        <div><b>${plan.mejora}</b>${linea(2)}</div>`);
+        const cuadro=i=>`<div class="acuerdo"><b>Integrante ${i+1}</b>　Mi nombre ________________________ Mi rol __________________
+        <div class="renglon">¿Qué parte elaboraré?</div><div class="renglon">¿Qué haré por mi equipo?</div>
+        <div class="renglon">¿Cómo lo haré?</div><div class="renglon">¿Qué traeré o aportaré?</div>
+        <div class="renglon">¿Para cuándo me comprometo?</div><div style="margin-top:4mm">Firma ________________________　　 □ Cumplí mi compromiso</div></div>`;
+        const tabla=`<div>Elijan sus roles. Pueden compartirlos o combinar funciones. Pueden aportar tiempo, trabajo o materiales reutilizados.
+        <table><thead><tr><th>Rol</th><th>¿Qué haré?</th><th>Nombre o firma</th></tr></thead><tbody>${roles.map(([r,t])=>'<tr><td>'+r+'</td><td>'+t+'</td><td></td></tr>').join("")}</tbody></table>
+        <div class="renglon"><b>Acuerdo del equipo</b></div></div>`;
+        for(let i=0;i<integrantes.length;i+=i===0?2:3){
+            paginas.push(cab("Acuerdos y compromisos individuales")+(i===0?tabla:"")+integrantes.slice(i,i+(i===0?2:3)).map((_,j)=>cuadro(i+j)).join(""));
+        }
+        return `<style>
+        .hoja{line-height:1.12;min-height:263mm;display:flex;flex-direction:column;justify-content:space-between;gap:2mm;overflow-wrap:anywhere}
+        .hoja+.hoja{break-before:page}.hoja h2{font-size:15pt;margin:0}
+        .hoja header,.hoja footer{display:flex;justify-content:space-between}
+        .hoja header{border-bottom:1px solid;padding-bottom:2mm}.hoja footer{border-top:1px solid;padding-top:2mm}
+        .hoja table{margin-top:2mm;border-collapse:collapse;width:100%}.hoja td,.hoja th{border:1px solid;padding:1mm;text-align:left}
+        .hoja th:last-child{width:24%}.hoja .renglon{min-height:8mm;border-bottom:1px solid #777;padding-top:2mm}
+        .hoja .acuerdo{padding:3mm;border:1px solid;break-inside:avoid}.hoja .acuerdo .renglon{min-height:8.5mm}
+        </style>`+paginas.map((html,i)=>'<section class="hoja">'+html+'<footer><i>Aprender hoy para proyectar mañana</i><b>'+(i+1)+' / '+paginas.length+'</b></footer></section>').join("");
+    }
+    const anteriores=Object.entries(d.versiones).filter(([tipo,v])=>tipo!==d.tipo && (v.avance||v.rubrica?.evidencia||Object.keys(v.rubrica?.grupo||{}).length||Object.keys(v.rubrica?.individuales||{}).length||v.compromisos?.length));
+    function mostrarAnterior([tipo,v]){
+        const r=v.rubrica||{};
+        const textos=[v.avance,r.requisitos,r.evidencia].filter(Boolean).map(t=>"<p>"+e(t)+"</p>").join("");
+        const nivel=k=>Object.hasOwn(criteriosDeProducto,tipo)?criteriosDesarrollo(tipo)[k]?.[1]:"Criterio "+(Number(k)+1);
+        const niveles=o=>Object.entries(o||{}).filter(([k,n])=>/^\d+$/.test(k)&&n!=="").map(([k,n])=>e(nivel(k))+" · "+e(String(n))+"/4").join(" | ");
+        const notas=Object.entries(r.individuales||{}).map(([i,a])=>"<p><b>"+e(g.nombresHoja?.[i]||integrantes[i]||"Integrante "+(Number(i)+1))+"</b> · "+[niveles(a),e(a.acuerdo),e(a.retro)].filter(Boolean).join(" · ")+"</p>").join("");
+        const acuerdos=(v.compromisos||[]).map(c=>"<p>"+camposEquipo.map(([k])=>e(c[k])).filter(Boolean).join(" · ")+"</p>").join("");
+        return "<h4>"+e(v.nombre||tipo)+"</h4>"+textos+niveles(r.grupo)+notas+acuerdos;
+    }
+    const campo=(k,label,comun=false)=>`<label class="field-label">${label}<textarea rows="2" oninput="editarDesarrollo('${k}',this.value,${comun})">${e((comun?d:ficha)[k])}</textarea></label>`;
+    return `<section class="panel desarrollo">
+    <h3>Desarrollo · ${e(tema)}</h3>
+    <p><strong>Producto final · ${plan.titulo}</strong></p><p>${plan.meta}</p>
+    <ul class="aportes">${propuestas}</ul>
+    <details><summary>Consultar evidencias de Investigación</summary>
+        <p>${e(g.evaluacion?.evidenciaGrupal || "Sin evidencia registrada")}</p>
+        <p>${e(g.evaluacion?.observaciones || "")}</p></details>
+    ${anteriores.length?'<details><summary>Registros del producto anterior (no cuentan para la nueva nota)</summary>'+anteriores.map(mostrarAnterior).join("")+'</details>':""}
+    <h4>1. Prepara la ficha del equipo</h4>
+    <p>${plan.preguntas.join(" ")}</p>
+    <p><strong>${integrantes.length} integrantes de Investigación</strong> · La hoja se completa a mano. Cada estudiante escribe su nombre, rol y compromiso en un recuadro.</p>
+    ${integrantes.length?'<button class="btn btn-primary" onclick="imprimirDesarrollo()">Imprimir o guardar ficha en blanco</button>':'<p>Falta el número de integrantes. Completa la lista en Guías de investigación.</p>'}
+    <details><summary>Ver los roles incluidos en la ficha</summary><ul>${sugerencias}</ul>${ejemplo?`<p>${ejemplo}</p>`:""}</details>
+    ${ficha.compromisos?.length?`<details><summary>Consultar registros anteriores de esta ficha</summary>${ficha.compromisos.map(f=>`<p>${camposEquipo.map(([k])=>e(f[k])).filter(Boolean).join(" · ")}</p>`).join("")}</details>`:""}
+    ${d.hallazgos||ficha.plan||d.roles?`<details><summary>Planificación anterior</summary><p>${[ficha.nombre,d.hallazgos,ficha.materiales,ficha.plan,d.roles].map(e).join(" · ")}</p></details>`:""}
+    <details><summary>2. Registrar avances del equipo</summary>${ayuda?`<p>${ayuda}</p>`:""}${lista}
+    ${campo("avance","Avances y mejora realizada")}</details>
+    <details><summary>3. Evaluar el producto y los compromisos</summary>${rubricaDesarrollo()}</details>
+    <div class="dev-acciones"><button class="btn btn-secondary" onclick="guardarProyectoActualManual()">Guardar cambios</button>
+    <button class="btn btn-primary" onclick="cambiarFaseActualProyecto('Desarrollo')">Guardar y continuar en Desarrollo</button><button class="btn btn-primary" onclick="cambiarPestanaProyecto('social')">Continuar a Socialización</button></div></section>`;
+}
+function imprimirDesarrollo() {
+    abrirVentanaImpresionLista("Ficha de Desarrollo",fichaDesarrollo(true),false);
+}
 function renderizarPestanaContinuarFases() {
     const fp = proyectoActivo.fasesPosteriores || {
         desarrollo: { productoPlan: "", avances: "" },
         socializacion: { modalidad: "", fechaPresentacion: "", reflexionFinal: "" }
     };
-    const g = proyectoActivo.grupos[grupoActivoIdx];
-    const calc = calcularNotaRubrica(g.evaluacion.niveles);
-
-    return `
-        <div class="panel">
-            <h3 style="margin-top:0; color:var(--primary);">Continuar este proyecto (${escaparHtml(proyectoActivo.codigo)}) — Fases siguientes</h3>
-            <div class="banner-info">
-                <strong>Conservación de la Fase 1:</strong> Al avanzar hacia Desarrollo o Socialización, todos los registros, guías, checklists y calificaciones de Investigación (${escaparHtml(g.letra)}: <strong>${escaparHtml(calc.texto)}</strong>) permanecen guardados en las pestañas anteriores.
-            </div>
-
-            <div class="group-config-card">
-                <h4>Fase 2: Desarrollo y construcción del producto (${escaparHtml(g.letra)})</h4>
-                <p style="margin:0 0 8px 0;"><strong>Producto sugerido desde Investigación:</strong> ${escaparHtml(g.productoFinal)}</p>
-                <div class="form-group">
-                    <label class="field-label">Planificación de materiales, tiempos y aplicación de hallazgos:</label>
-                    <textarea rows="3" oninput="actualizarFasePosterior('desarrollo', 'productoPlan', this.value)">${escaparHtml(fp.desarrollo.productoPlan || "")}</textarea>
-                </div>
-                <div class="form-group">
-                    <label class="field-label">Registro de avances y retroalimentación de Desarrollo:</label>
-                    <textarea rows="3" oninput="actualizarFasePosterior('desarrollo', 'avances', this.value)">${escaparHtml(fp.desarrollo.avances || "")}</textarea>
-                </div>
-                <button type="button" class="btn btn-secondary" onclick="cambiarFaseActualProyecto('Desarrollo')">Marcar Fase actual como: Desarrollo</button>
-            </div>
-
-            <div class="group-config-card" style="border-left-color:var(--primary);">
-                <h4>Fase 3: Socialización y presentación de resultados</h4>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label class="field-label">Modalidad de socialización (feria, exposición, galería):</label>
-                        <input type="text" value="${escaparHtml(fp.socializacion.modalidad || "")}" oninput="actualizarFasePosterior('socializacion', 'modalidad', this.value)">
-                    </div>
-                    <div class="form-group">
-                        <label class="field-label">Fecha prevista de socialización:</label>
-                        <input type="text" value="${escaparHtml(fp.socializacion.fechaPresentacion || "")}" placeholder="Ej. Viernes 18 de diciembre" oninput="actualizarFasePosterior('socializacion', 'fechaPresentacion', this.value)">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="field-label">Conclusiones y reflexión final del proyecto:</label>
-                    <textarea rows="3" oninput="actualizarFasePosterior('socializacion', 'reflexionFinal', this.value)">${escaparHtml(fp.socializacion.reflexionFinal || "")}</textarea>
-                </div>
-                <button type="button" class="btn btn-primary" onclick="cambiarFaseActualProyecto('Socialización')">Marcar Fase actual como: Socialización</button>
-            </div>
-        </div>
-    `;
+    const anterior = fp.desarrollo || {};
+    const legado = anterior.productoPlan || anterior.avances
+        ? `<details class="panel"><summary>Notas anteriores de Desarrollo (proyecto completo)</summary><p>${escaparHtml(anterior.productoPlan)}</p><p>${escaparHtml(anterior.avances)}</p></details>` : "";
+    return fichaDesarrollo() + legado;
 }
 
-function actualizarFasePosterior(fase, campo, valor) {
-    if (!proyectoActivo.fasesPosteriores) {
-        proyectoActivo.fasesPosteriores = { desarrollo: {}, socializacion: {} };
-    }
-    proyectoActivo.fasesPosteriores[fase][campo] = valor;
-    programarAutoguardado();
+const pistasEquipo={
+ costa:["¿Qué es el camarón? ¿Qué necesita para vivir? Expliquen cómo construyeron el estanque y por qué conservaron el manglar.",
+ "Reservamos un momento para recitar los cuatro versos y explicar qué cuenta uno de ellos sobre el estuario.",
+ "Indicamos cómo medimos el largo y el ancho del estanque, qué multiplicamos y cuál fue el área en cm².",
+ "Explicamos con las flechas la relación entre el agua y el hábitat del camarón.",
+ "Relacionamos un trabajo de las familias del estuario con el cuidado del manglar.",
+ "Explicamos cómo distinguimos agua, suelo y raíces con tres texturas.",
+ "¿Cómo puede un criadero proteger el manglar?"],
+ sierra:["¿Qué animal eligieron y qué observaron en una obra de Tigua? Expliquen cómo pasaron del dibujo al relieve y señalen dos rasgos.",
+ "Indicamos cuándo narrar nuestra leyenda del animal y cómo distinguirla de la información investigada.",
+ "Explicamos cómo medimos el alto y ancho de la máscara en cm y qué observamos al comparar los lados del eje central.",
+ "Relacionamos un rasgo del animal con su función en el hábitat.",
+ "Citamos la fuente de Tigua y distinguimos lo observado de lo que inventamos.",
+ "Explicamos cómo usamos dos colores y el relieve para resaltar un rasgo.",
+ "¿Qué detalle permite reconocer al animal?"],
+ amazonia:["¿Qué forma tienen las espinas de la uña de gato? Expliquen cómo prepararon la ilustración y qué parte de la planta permite el rebrote.",
+ "Organizamos la narración de la leyenda en tres momentos y distinguimos dos datos reales de un hecho imaginado.",
+ "Explicamos en el dibujo del vivero qué representa el radio de 4 m, cómo calculamos el área y por qué usamos m².",
+ "Señalamos la raíz y las espinas de la liana y explicamos el rebrote.",
+ "Citamos la fuente que explica cómo cuida la comunidad la uña de gato.",
+ "Explicamos por qué destacamos las espinas delante del fondo de selva.",
+ "¿Qué parte de la uña de gato debemos proteger y por qué?"],
+ islas:["¿Qué especie eligieron en Galápagos y qué la pone en riesgo? Expliquen cómo construyeron el diorama y trazaron el sendero.",
+ "Incluimos las preguntas y respuestas de la entrevista imaginaria y explicamos una decisión sobre la ruta.",
+ "Explicamos cómo repartimos 24 visitantes en grupos de 6 y cuántos turnos hacen falta.",
+ "Relacionamos una característica de la especie con su ambiente.",
+ "Justificamos la norma de visita y a quién protege.",
+ "Explicamos cómo diferenciamos el sendero y el refugio con texturas.",
+ "¿Por dónde se puede caminar sin molestar a la especie elegida?"],
+ mapa:["¿Qué aporta cada región? Expliquen cómo elaboraron el relieve y sigan dos rutas desde su origen hasta su destino.",
+ "Indicamos cuándo leer las cinco oraciones del viaje y cómo seguir la flecha en el mapa.",
+ "Explicamos cómo medimos las dos rutas del mapa en cm y calculamos la diferencia.",
+ "Relacionamos un recurso con una condición de su ambiente.",
+ "Identificamos a quien produce, transporta y recibe el producto.",
+ "Explicamos cómo los colores, símbolos y relieves distinguen las cuatro regiones.",
+ "¿Qué pasaría si se interrumpiera una de las rutas?"]
+};
+const criteriosGuion=[
+ ["Apertura y propósito","Presentan equipo, tema, producto y propósito para el público.","Presentan el tema y el producto con un propósito poco preciso.","Nombran el producto sin explicar su propósito.","Solo incluyen un saludo o un título."],
+ ["Investigación y elaboración","Vinculan dos hallazgos con los pasos y decisiones que dieron forma al producto.","Relacionan un hallazgo con los pasos principales.","Enumeran pasos sin relacionarlos con lo investigado.","Nombran el producto sin explicar su elaboración."],
+ ["Conexión de materias","Explican el aporte de cada materia elegida con un ejemplo y un resultado del equipo.","Describen los aportes de todas las materias con ejemplos incompletos.","Mencionan las materias con poca explicación.","Solo nombran un contenido aislado."],
+ ["Turnos y coherencia","Todos tienen un aporte definido y enlazan sus ideas en orden.","Distribuyen las intervenciones con un salto entre ideas.","Faltan turnos o se repiten ideas sin conexión.","Presentan fragmentos sin asignar intervenciones."],
+ ["Cierre y revisión","Cierran con una pregunta, una respuesta y una conclusión. Registran una mejora.","Incluyen pregunta y conclusión con una respuesta incompleta.","Cierran con una idea poco relacionada con el producto.","Solo se despiden."]
+];
+const criteriosSocial=[
+ ["Dominio del tema","Explican dos hallazgos correctos y los muestran en el producto.","Explican dos hallazgos y muestran uno.","Explican un hallazgo sin mostrarlo.","Mencionan el tema sin explicarlo."],
+ ["Integración de asignaturas","Conectan cada área elegida con una decisión y su resultado.","Muestran un aporte por área y explican parte del proceso.","Mencionan áreas con un ejemplo poco claro.","Solo enumeran las materias."],
+ ["Comunicación","Enlazan las ideas con claridad y explican los términos al público.","La secuencia se entiende con algún salto.","Hay ideas aisladas que requieren aclaración.","Resulta difícil seguir la explicación."],
+ ["Colaboración","Todos aportan y coordinan los turnos y apoyos.","Todos aportan con alguna transición confusa.","Se concentran las tareas y faltan aportes.","Los aportes se presentan sin coordinación."],
+ ["Creatividad y diálogo","Usan un recurso propio para explicar e invitan a pensar con una pregunta y una respuesta.","Muestran el recurso y plantean una pregunta relacionada.","Muestran el recurso sin explicar su utilidad.","Apenas utilizan el producto al presentar."]
+];
+function datosSocial(){
+ const p=proyectoActivo,g=p.grupos[grupoActivoIdx],plan=planEquipo(p,g);
+ const nombres=integrantesFijos(g).map((n,i)=>g.nombresHoja?.[i]||n);
+ const s=g.socializacionEC??={modalidad:p.fasesPosteriores?.socializacion?.modalidad||"Casa abierta",fecha:p.fasesPosteriores?.socializacion?.fechaPresentacion||"",textos:{},niveles:{}};
+ const clave=plan.tipo==="mascara"?"sierra":plan.tipo==="mapa"?"mapa":plan.tipo!=="maqueta"?"amazonia":plan.tema.startsWith("Costa")?"costa":"islas";
+ const frases=plan.pistas||pistasEquipo[clave], areas=materiasDelProyecto(p);
+ s.niveles??={};
+ s.guion??={niveles:{}};
+ const materias=new Intl.ListFormat("es").format(areas.map(nombreArea));
+ const aportes=areas.map(a=>[nombreArea(a),frases[1+areasProyecto.indexOf(a)]]);
+ const partes=[["Bienvenida","¿Cómo saludarán? Presenten el equipo, el producto y lo que quieren que el público aprenda. Mencionen "+materias+"."],
+ ["Investigación y elaboración",frases[0]+" Usen dos datos de su investigación."],
+ ...aportes.map(([area,pista])=>[area,"¿Qué dirán y qué mostrarán para cumplir este punto de la lista? «"+pista+"»"])];
+ const extras=[["Una decisión","¿Qué material o recurso eligieron para el producto y por qué?"],["Una mejora",plan.mejora],["Una fuente","¿Qué fuente consultaron y qué pudieron comprobar con ella?"]];
+ while(partes.length+1<nombres.length) partes.push(extras.shift()||["Mi aporte","¿Qué parte preparaste? Explica una dificultad y cómo la resolviste con el equipo."]);
+ partes.push(["Pregunta y despedida","Preparen una pregunta para el público y su respuesta. Pueden partir de esta idea. "+frases[6]+" Cierren con una conclusión y agradezcan."]);
+ const turnos=nombres.map((nombre,i)=>({nombre,ideas:partes.slice(Math.floor(i*partes.length/nombres.length),Math.floor((i+1)*partes.length/nombres.length))}));
+ const lista=["Saludamos, presentamos el producto y mencionamos "+materias+".",
+ "Explicamos dos datos y respondimos estas consignas. "+frases[0],
+ ...aportes.map(([area,t])=>area+" · "+t),
+ "Todos tenemos un turno y sabemos cómo enlazarlo con el siguiente o cerrar.",
+ "Incluimos una pregunta al público, una respuesta y una conclusión."];
+ return {s,g,plan,turnos,lista};
 }
-
+function notaSocial(s){
+ const valores=criteriosSocial.map((_,i)=>s.niveles[i]).filter(n=>/^[0-4]$/.test(String(n)));
+ return (valores.length===5?"Calificación final":valores.length===4?"Puntaje parcial · Falta 1 criterio":"Puntaje parcial · Faltan "+(5-valores.length)+" criterios")+" · "+(valores.reduce((a,n)=>a+Number(n),0)/2).toFixed(2).replace(".",",")+" / 10";
+}
+function editarSocial(k,v,i,revision=false){
+ const datos=proyectoActivo.grupos[grupoActivoIdx].socializacionEC;
+ const s=revision?datos.guion:datos;
+ if(i===undefined)s[k]=v;else s[k][i]=v;
+ if(k==="niveles")document.getElementById(revision?"totalGuion":"totalSocial").textContent=notaSocial(s);
+ if(k==="modalidad" && document.getElementById("pistaSocial"))document.getElementById("pistaSocial").textContent=pistaSocial(v);
+ programarAutoguardado();
+}
+function pistaSocial(m){
+ return /video|grabaci|audio/i.test(m)?"Graben por turnos. Acerquen el producto a la cámara o descríbanlo en audio. Hagan una pausa tras la pregunta y graben también la respuesta.":"Muestren el producto durante cada intervención. Al final, den tiempo al público para responder y compartan la respuesta del equipo.";
+}
+function vistaSocial(modo="web"){
+ const {s,g,plan,turnos,lista}=datosSocial(),e=escaparHtml,web=modo==="web";
+ const fechaISO=/^\d{4}-\d\d-\d\d$/.test(s.fecha);
+ const fecha=fechaISO?s.fecha.split("-").reverse().join("/"):s.fecha;
+ const cabecera=`<h3>${web?"Fase 3 · Socialización":modo==="guion"?"Guía para escribir nuestro guion":modo==="revision"?"Rúbrica del guion escrito":"Rúbrica de la presentación"} · ${e(g.letra)}</h3><p><b>${e(plan.titulo)}</b> · ${e(proyectoActivo.nombre)}</p>`;
+ const meta=`<p>${e(s.modalidad)} · ${e(fecha)||"Fecha __________________"}</p>`;
+ const pista=`<p id="pistaSocial">${pistaSocial(s.modalidad)}</p>`;
+ const instrucciones="Lean la lista de cotejo antes de escribir. Redacten con sus propias palabras y anoten entre corchetes qué van a mostrar. Pueden usar dibujos, señas o tarjetas.";
+ const lineas=n=>'<div class="write-lines"></div>'.repeat(n);
+ const control=`<div class="no-break"><h3>Lista de cotejo del equipo</h3>Marquen cada casilla después de revisar el guion completo.${lista.map(t=>'<div style="margin:2mm 0">[　] '+e(t)+'</div>').join("")}<b>¿Qué cambiamos al revisar el guion?</b>${web?"":lineas(2)}</div>`;
+ const bloques=turnos.map(({nombre,ideas},i)=>`<div class="sec-box no-break"><b>Turno ${i+1} · ${e(nombre)}</b>${ideas.map(([t,p])=>'<div><b>'+e(t)+'</b> · '+e(p)+'</div>').join("")}${web?"":'<div>Mi intervención</div>'+lineas(8)}</div>`);
+ if(modo==="guion"){
+   const paginas=[cabecera+meta+pista+"<p>"+instrucciones+"</p>"+control];
+   for(let i=0;i<bloques.length;){
+     const cantidad=turnos[i].ideas.length===1 && turnos[i+1]?.ideas.length===1?2:1;
+     paginas.push('<b>'+e(g.letra)+' · '+e(plan.titulo)+'</b><p>Escriban lo que dirán y cómo darán paso a la siguiente intervención.</p>'+bloques.slice(i,i+cantidad).join("")+(cantidad===1&&turnos[i].ideas.length<5?'<b>Espacio para continuar o dibujar los apoyos</b>'+lineas(6):""));
+     i+=cantidad;
+   }
+   return paginas.map((pag,i)=>'<section style="line-height:1.2;overflow-wrap:anywhere;'+(i?'break-before:page':'')+'">'+pag+'<div>ProyectaEC · '+(i+1)+' / '+paginas.length+'</div></section>').join("");
+ }
+ const opciones=["Casa abierta","Video grabado","Exposición en clase","Grabación de audio","Galería"];
+ if(!opciones.includes(s.modalidad)) opciones.push(s.modalidad);
+ const rubrica=revision=>{
+ const registro=revision?s.guion:s;
+ return `<p>${revision?"Evalúa la hoja escrita antes de presentar.":"Evalúa cómo presentó el equipo en la modalidad elegida."} Cada criterio vale 2 puntos. Se aceptan distintas formas de comunicación. El uso de apoyos no reduce la nota.</p>
+ <div class="tabla-dev"><table class="rubric-table"><thead><tr><th>Criterio</th><th>4 · Destacado</th><th>3 · Logrado</th><th>2 · En proceso</th><th>1 · Inicial</th><th>Nivel</th></tr></thead><tbody>${(revision?criteriosGuion:criteriosSocial).map(([titulo,...niveles],i)=>{
+ const v=registro.niveles[i]??"";
+ return `<tr><th scope="row">${titulo}</th>${niveles.map(x=>"<td>"+x+"</td>").join("")}<td>${web?`<select aria-label="${titulo}" onchange="editarSocial('niveles',this.value,${i},${revision})"><option value="">Pendiente</option>${[4,3,2,1,0].map(n=>'<option '+(String(n)===String(v)?'selected':'')+' value="'+n+'">'+n+'</option>').join("")}</select>`:v===""?"Pendiente":Number(v)+" / 4"}</td></tr>`;
+ }).join("")}</tbody></table></div>
+ <p>El nivel 0 indica que se comprobó la ausencia de evidencia. Dejen pendiente lo que aún no se evaluó. Sumen los cinco niveles y dividan entre dos.</p>
+ <div class="grade-box no-break"><strong id="${revision?"totalGuion":"totalSocial"}" aria-live="polite">${notaSocial(registro)}</strong></div>
+ ${[["evidencia","Evidencia observada y fortaleza del equipo"],["mejora",revision?"Cambio que deben hacer en el guion antes de ensayar":"¿Qué mejorarían en su próxima presentación?"]].map(([k,t])=>web?`<label class="field-label">${t}<textarea rows="2" oninput="editarSocial('${k}',this.value,undefined,${revision})">${e(registro[k])}</textarea></label>`:`<div class="text-block"><b>${t}</b> · ${e(registro[k])||"____________________________________"}</div>`).join("")}`;
+ };
+ if(!web)return cabecera+meta+rubrica(modo==="revision");
+ const anterior=proyectoActivo.fasesPosteriores?.socializacion?.reflexionFinal;
+ const viejos=Object.values(s.textos||{}).filter(Boolean);
+ return `<section class="panel desarrollo">${cabecera}
+ <div class="campos-equipo"><label>Modalidad<select onchange="editarSocial('modalidad',this.value)">${opciones.map(m=>'<option '+(m===s.modalidad?'selected':'')+'>'+e(m)+'</option>').join("")}</select></label>
+ <label>Fecha prevista<input type="date" value="${fechaISO?e(s.fecha):""}" onchange="editarSocial('fecha',this.value);this.nextElementSibling.hidden=true"><small>${!fechaISO&&fecha?"Fecha anterior · "+e(fecha):""}</small></label></div>
+ <details open><summary>1. Preparación y revisión del guion</summary>
+ <p>Entrega esta guía impresa al equipo. Cada integrante escribe su intervención a mano. Revisa el guion antes del ensayo.</p>
+ ${turnos.length?`<button class="btn btn-primary" onclick="imprimirSocial('guion')">Imprimir o guardar guía y lista de cotejo</button><details><summary>Ver guía · ${turnos.length} turnos</summary>${pista}<p>${instrucciones}</p>${control}${bloques.join("")}</details>`:'<p>Completa la lista de integrantes en Investigación para distribuir los turnos.</p>'}
+ <details><summary>1.1 Rúbrica del guion escrito · 10 puntos</summary>${rubrica(true)}<button class="btn btn-primary" onclick="imprimirSocial('revision')">Imprimir rúbrica del guion</button></details></details>
+ <details><summary>2. Rúbrica de la presentación · 10 puntos</summary>${rubrica(false)}<button class="btn btn-primary" onclick="imprimirSocial('rubrica')">Imprimir rúbrica de la presentación</button></details>
+ ${viejos.length||anterior?'<details><summary>Notas anteriores del docente</summary>'+[...viejos,anterior].filter(Boolean).map(t=>'<p>'+e(t)+'</p>').join("")+'</details>':""}
+ <div class="dev-acciones"><button class="btn btn-outline" onclick="cambiarPestanaProyecto('fases')">Volver a Desarrollo</button><button class="btn btn-primary" onclick="cambiarFaseActualProyecto('Socialización')">Guardar y marcar Socialización como fase actual</button></div></section>`;
+}
+function imprimirSocial(modo){
+ const titulo={guion:"Guía del equipo",revision:"Rúbrica del guion",rubrica:"Rúbrica de presentación"};
+ abrirVentanaImpresionLista(titulo[modo],vistaSocial(modo),modo!=="guion");
+}
 async function cambiarFaseActualProyecto(nuevaFase) {
     proyectoActivo.faseActual = nuevaFase;
     document.getElementById("activoFaseBadge").textContent = `Fase actual: ${nuevaFase}`;
-    await guardarProyectoEnAlmacenamiento(proyectoActivo);
+    if (!await guardarProyectoEnAlmacenamiento(proyectoActivo)) return;
     alert(`El proyecto ${proyectoActivo.codigo} avanzó a la fase: ${nuevaFase}. Los datos de Investigación siguen disponibles en sus pestañas.`);
 }
 
@@ -1855,7 +2328,7 @@ function abrirVentanaImpresionLista(tituloDoc, htmlCuerpo, esHorizontal) {
         table.rubric-table th, table.rubric-table td {
             border: 1px solid #000000; padding: 5px 6px; text-align: left; vertical-align: top; font-size: 10.5pt;
         }
-        table.rubric-table th, table.work-table th { background: #f2f2f2; font-weight: bold; }
+        table.rubric-table tr {break-inside:avoid} table.rubric-table th, table.work-table th { background: #f2f2f2; font-weight: bold; }
         table.feedback-table td, table.work-table th, table.work-table td {
             border: 1px solid #000000; padding: 6px 8px; text-align: left; vertical-align: top; font-size: 11.5pt;
         }
@@ -1877,6 +2350,7 @@ function abrirVentanaImpresionLista(tituloDoc, htmlCuerpo, esHorizontal) {
     </style>
 </head>
 <body>
+<style>[hidden]{display:none!important}#accesoLocal input{display:block;width:100%;margin:6px 0 16px}</style>
     <div class="no-print-bar">
         <span>Vista lista para imprimir o guardar como PDF (${esHorizontal ? "Horizontal A4" : "Vertical A4"}).</span>
         <button onclick="window.print()" style="background:#1e3a8a; color:#ffffff; border:none; padding:7px 14px; border-radius:6px; font-weight:bold; cursor:pointer;">Imprimir o guardar como PDF</button>
@@ -1936,7 +2410,7 @@ function imprimirOGuardarRubricaPdf() {
                 <strong>Código:</strong> ${escaparHtml(proyectoActivo.codigo)}<br>
                 <strong>Grupo:</strong> ${escaparHtml(g.letra)} (${escaparHtml(g.enfoque)}) &nbsp;|&nbsp;
                 <strong>Grado:</strong> ${escaparHtml(proyectoActivo.grado)} Año EGB &nbsp;|&nbsp;
-                <strong>Asignaturas:</strong> ${escaparHtml(proyectoActivo.materias.join(", "))} &nbsp;|&nbsp;
+                <strong>Asignaturas:</strong> ${escaparHtml(proyectoActivo.materias.map(nombreArea).join(", "))} &nbsp;|&nbsp;
                 <strong>Fecha:</strong> ${escaparHtml(fechaHoy)}<br>
                 <strong>Docente:</strong> ${escaparHtml(proyectoActivo.docenteNombre)} &nbsp;|&nbsp;
                 <strong>Integrantes:</strong> ${escaparHtml(g.integrantes || "Registrados en aula")}
@@ -1988,11 +2462,12 @@ function generarHtmlApoyoGrupo(g) {
 
 function imprimirGuiaEstudiante(materia) {
     const g = proyectoActivo.grupos[grupoActivoIdx];
+    if (!proyectoActivo.materias.includes(materia)) return;
     const guia = g.guias[materia];
     if (!guia) return;
     const html = `
         <div class="doc-header">
-            <h1>PROYECTAEC — GUÍA DE INVESTIGACIÓN DEL ESTUDIANTE (${escaparHtml(materia.toUpperCase())})</h1>
+            <h1>PROYECTAEC — GUÍA DE INVESTIGACIÓN DEL ESTUDIANTE (${escaparHtml(nombreArea(materia).toUpperCase())})</h1>
             <p class="meta"><strong>Proyecto:</strong> ${escaparHtml(proyectoActivo.nombre)} (${escaparHtml(proyectoActivo.codigo)}) &nbsp;|&nbsp; <strong>Grado:</strong> ${escaparHtml(proyectoActivo.grado)} Año EGB &nbsp;|&nbsp; <strong>Equipo:</strong> ${escaparHtml(g.letra)} (${escaparHtml(g.enfoque)})</p>
         </div>
         <div class="sec-box no-break">
@@ -2062,10 +2537,13 @@ function imprimirSeguimientoCompletoGrupo() {
 
 function imprimirSolucionarioGrupo() {
     const g = proyectoActivo.grupos[grupoActivoIdx];
-    const solGrupo = SOLUCIONARIO_DOCENTE[g.letra] || {};
+    const solGrupo = Number.isInteger(g.retoIdx)&&retosEGB[proyectoActivo.grado]?Object.fromEntries(areasProyecto.map((a,k)=>{
+       const r=retoNivel(proyectoActivo.grado,g.retoIdx);
+       return [a,Array.from({length:6},(_,j)=>(j+3)+"."+"ABC"[(g.retoIdx+j+k)%3]).join(" · ")+" — "+r.dato+". "+(k===1?r.resultado+". ":"")+r.tareas[k]+" Comprobar que distingan los registros de la propuesta de "+r.accion+"."];
+    })):SOLUCIONARIO_DOCENTE[g.letra] || {};
     const bloques = proyectoActivo.materias.map(m => `
         <div class="sec-box no-break">
-            <div class="sec-title">CLAVES Y ORIENTACIONES — ${escaparHtml(m.toUpperCase())}</div>
+            <div class="sec-title">CLAVES Y ORIENTACIONES — ${escaparHtml(nombreArea(m).toUpperCase())}</div>
             <p>${escaparHtml(solGrupo[m] || "Verificar coherencia con los textos de referencia.")}</p>
         </div>
     `).join("");
@@ -2189,6 +2667,7 @@ function obtenerDatosGrupos(grado) {
         { rol: "Sintetizador/a", tarea: "Redacta hallazgos para Fase 2." }
     ];
 
+    if(retosEGB[grado])return bancoNivel(grado,rolesBase);
     const datos = [
         {
             letra: "Grupo A", enfoque: "Región Litoral o Costa",
