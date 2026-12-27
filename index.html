@@ -452,9 +452,6 @@
 // CONFIGURACIÓN EXTERNA (ADMINISTRADORA)
 // 1. FIREBASE_CONFIG: Pega aquí las credenciales públicas de tu app web Firebase.
 //    Mientras apiKey esté vacío (""), funciona en modo local en este navegador.
-// 2. EMAIL_SERVICE_URL: URL de tu función serverless (ej. Vercel) para enviar correos.
-//    Mientras esté vacío (""), la opción de correo permanece oculta y limpia.
-// ============================================================================
 const FIREBASE_CONFIG = {
     apiKey: "AIzaSyA-8aegj6iloMl84ZS0df33Whowzp7awq8",
     authDomain: "proyectaec.firebaseapp.com",
@@ -464,7 +461,7 @@ const FIREBASE_CONFIG = {
     appId: "1:441190464651:web:d81b929986ff21b51c688e"
 };
 
-const EMAIL_SERVICE_URL = "";
+
 
 // Clave única unificada de almacenamiento local + migración de versiones previas
 const STORAGE_KEY_UNIFICADA = "proyectaec_proyectos_unificado_v5";
@@ -481,7 +478,7 @@ let proyectoActivo = null;
 let grupoActivoIdx = 0;
 let pestanaActiva = "guias";
 let timerAutoguardado = null;
-let envioCorreoEnCurso = false;
+
 
 let draftWizard = {
     docente: "",
@@ -1591,40 +1588,7 @@ function renderizarPestanaEvaluacion() {
     }).join("");
 
     // Sección de correo: si NO hay servicio conectado, se oculta el formulario y se muestra solo el aviso limpio
-    const correoConectado = Boolean(EMAIL_SERVICE_URL && EMAIL_SERVICE_URL.trim() !== "");
-    const bloqueCorreoHtml = !correoConectado
-        ? botonInstitucional('investigacion')
-        : `
-            <div style="margin-top:10px;">
-                <button type="button" class="btn btn-secondary" onclick="alternarPanelCorreo()">Enviar evaluación por correo</button>
-            </div>
-            <div id="panelCorreoInline" class="hidden" style="margin-top:14px; padding:14px; background:#ffffff; border:1px solid var(--border); border-radius:8px;">
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label class="field-label">Destinatarios (separados por coma):</label>
-                        <input type="text" id="correoDestinatarios" placeholder="est1@escuela.edu.ec, est2@escuela.edu.ec" oninput="actualizarVistaPreviaCorreo()">
-                    </div>
-                    <div class="form-group">
-                        <label class="field-label">Asunto:</label>
-                        <input type="text" id="correoAsunto" value="ProyectaEC — Evaluación de Investigación — ${escaparHtml(g.letra)}" oninput="actualizarVistaPreviaCorreo()">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="field-label">Mensaje:</label>
-                    <textarea id="correoMensaje" rows="3" oninput="actualizarVistaPreviaCorreo()">Estimados estudiantes:
-Les comparto la rúbrica de la fase de investigación con su calificación y retroalimentación.
-Saludos,
-${escaparHtml(proyectoActivo.docenteNombre)}</textarea>
-                </div>
-                <label class="field-label">Vista previa antes de enviar:</label>
-                <div id="correoVistaPrevia" class="preview-box"></div>
-                <div style="margin-top:10px;">
-                    <button type="button" id="btnEnviarCorreoReal" class="btn btn-primary" onclick="enviarEvaluacionPorCorreo()">Confirmar y enviar correo</button>
-                </div>
-                <div id="correoEstadoEnvio" style="margin-top:8px; font-size:0.9rem;"></div>
-            </div>
-        `;
-
+    const bloqueCorreoHtml = botonInstitucional('investigacion');
     return `
         <div class="panel">
             <h3 style="margin-top:0; color:var(--primary);">Evaluación y retroalimentación — ${escaparHtml(g.letra)}</h3>
@@ -1701,7 +1665,7 @@ function actualizarCampoRubrica(campo, valor) {
 }
 
 function botonInstitucional(tipo,i=-1){
- return ` <button type="button" class="btn btn-outline" style="margin-top:8px" onclick="prepararInstitucional('${tipo}',${i})">Preparar correo institucional</button>`;
+ return ` <button type="button" class="btn btn-outline" style="margin-top:8px" onclick="prepararInstitucional('${tipo}',${i})">Enviar rúbrica por correo</button>`;
 }
 function borradorInstitucional(tipo,i){
  const p=proyectoActivo,g=p.grupos[grupoActivoIdx];
@@ -1721,115 +1685,73 @@ function borradorInstitucional(tipo,i){
  return {asunto:"ProyectaEC · Evaluación de "+fase.toLowerCase()+" · "+g.letra,
  mensaje:["Saludos cordiales,","Adjunto la rúbrica de "+fase.toLowerCase()+" del proyecto «"+p.nombre+"» ("+g.letra+").",nota,...comentarios,"Les invito a revisar los criterios y las recomendaciones para seguir mejorando.","Atentamente,\n"+p.docenteNombre].filter(Boolean).join("\n\n")};
 }
-function prepararInstitucional(tipo,i){
- const b=borradorInstitucional(tipo,i),dlg=document.createElement("dialog");
- dlg.style.cssText="width:min(94vw,640px);max-height:90vh;overflow:auto;border:1px solid #b8cbd8;border-radius:14px;padding:22px;color:#172554";
- dlg.innerHTML=`<h3>Preparar correo institucional</h3>
- <p>1. Guarda la rúbrica como PDF. Revisa que solo incluya información que corresponda al destinatario.</p>
- <button class="btn btn-outline" type="button" id="pdfAdjunto">Imprimir o guardar PDF para compartir</button>
- <p>2. Revisa y copia el asunto y el mensaje. Los cambios de esta ventana son temporales.</p>
- <label class="field-label">Asunto<input style="width:100%" id="asuntoBorrador"></label>
- <button type="button" class="btn btn-outline" data-copia="asuntoBorrador">Copiar asunto</button>
- <label class="field-label">Mensaje<textarea style="display:block;width:100%" rows="8" id="textoBorrador"></textarea></label>
- <button type="button" class="btn btn-outline" data-copia="textoBorrador">Copiar mensaje</button>
- <div role="status"></div>
- <p>3. Abre tu correo institucional. Comprueba el remitente, escribe el destinatario, pega el texto y adjunta el PDF antes de enviar. El laboratorio no envía el correo automáticamente.</p>
- <a class="btn btn-secondary" href="https://mail.google.com/" target="_blank" rel="noopener noreferrer">Abrir Gmail</a>
- <button type="button" class="btn btn-outline" id="cerrarBorrador">Cerrar</button>`;
+function paqueteEvaluacion(tipo,i){
+ const p=proyectoActivo,g=p.grupos[grupoActivoIdx];
+ const {mensaje,asunto}=borradorInstitucional(tipo,i);
+ let filas;
+ if(tipo==="investigacion"){
+   filas=CRITERIOS_RUBRICA.map(c=>[c.nombre,c.peso/10,g.evaluacion.niveles[c.id],[c.n4,c.n3,c.n2,c.n1]]);
+ }else if(tipo==="desarrollo"){
+   const {d,ficha}=datosDesarrollo(g),r=registroDesarrollo(ficha);
+   filas=criteriosDesarrollo(d.tipo).map(([peso,nombre,...desc],j)=>[nombre,peso,(j<4||j===6?r.grupo:r.individuales[i])?.[j],desc]);
+ }else{
+   const {s}=datosSocial(),reg=tipo==="revision"?s.guion:s;
+   filas=(tipo==="revision"?criteriosGuion:criteriosSocial).map(([nombre,...desc],j)=>[nombre,2,reg.niveles[j],desc]);
+ }
+ if(filas.some(f=>!/^[0-4]$/.test(String(f[2]))))throw Error("Completa los criterios pendientes antes de enviar.");
+ return {tipo,mensaje,asunto,filas:filas.map(([criterio,peso,n,desc])=>({criterio,peso,nivel:Number(n),descripcion:Number(n)?desc[4-n]:"Sin evidencia"}))};
+}
+async function prepararInstitucional(tipo,i){
+ const user=authService?.currentUser;
+ if(!firebaseHabilitado||!user){alert("Inicia sesión con tu cuenta docente para enviar.");return;}
+ const dlg=document.createElement("dialog");
+ dlg.style.cssText="width:min(94vw,570px);max-height:90vh;overflow:auto;border:1px solid #b8cbd8;border-radius:14px;padding:22px;color:#172554";
+ dlg.innerHTML='<h3>Enviar rúbrica en PDF</h3><p role="status">Comprobando el permiso de envío…</p><form hidden><p id="remitente"></p><label class="field-label">Correo del estudiante o representante<input required type="email" autocomplete="off" maxlength="254" style="width:100%" placeholder="destinatario@ejemplo.com"></label><label class="field-label">Asunto<input id="asunto" required maxlength="140" style="width:100%"></label><details><summary>Revisar mensaje y rúbrica</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere"></div></details><p>La rúbrica se adjunta automáticamente en PDF. Verifica el destinatario antes de enviar.</p><button class="btn btn-primary">Enviar</button></form><button class="btn btn-outline" type="button">Cerrar</button>';
  document.body.appendChild(dlg);
- dlg.querySelector("#asuntoBorrador").value=b.asunto;
- dlg.querySelector("#textoBorrador").value=b.mensaje;
- dlg.querySelector("#pdfAdjunto").onclick=()=>tipo==="investigacion"?imprimirOGuardarRubricaPdf(true):tipo==="desarrollo"?imprimirEvaluacionDesarrollo(i):imprimirSocial(tipo);
- dlg.querySelectorAll("[data-copia]").forEach(btn=>btn.onclick=async()=>{
-   const campo=dlg.querySelector("#"+btn.dataset.copia),estado=dlg.querySelector('[role="status"]');
-   try{await navigator.clipboard.writeText(campo.value);estado.textContent=btn.dataset.copia==="textoBorrador"?"Mensaje copiado.":"Asunto copiado.";}
-   catch{campo.select();estado.textContent="Usa la opción Copiar de tu dispositivo.";}
- });
- dlg.querySelector("#cerrarBorrador").onclick=()=>dlg.close();
- dlg.onclose=()=>dlg.remove();
- dlg.showModal();
+ const estado=dlg.querySelector('[role=status]'),form=dlg.querySelector("form"),campo=form.querySelector("input"),btn=form.querySelector("button");
+ let fin=()=>{};
+ dlg.lastElementChild.onclick=()=>dlg.close();dlg.onclose=()=>{fin();dlg.remove();};dlg.showModal();
+ let paquete;
+ try{paquete=paqueteEvaluacion(tipo,i);}catch(e){estado.textContent=e.message;return;}
+ const ref=dbService.collection("correoPendiente").doc(user.uid);
+ const aviso="El envío aún no está habilitado para esta cuenta. Puedes seguir imprimiendo la rúbrica.";
+ function seguir(id){
+   btn.disabled=true;
+   estado.textContent="En cola. No repitas el envío.";
+   fin=ref.onSnapshot(doc=>{
+     const d=doc.data();
+     if(!d||d.id!==id)return;
+     const msg={enviado:"El servicio de correo aceptó el envío. Esto no confirma la entrega.",error:"No se envió. Consulta con la administración.",revisar:"No se pudo confirmar el envío. Verifica antes de repetirlo.",procesando:"Procesando el PDF…",pendiente:"En cola. No repitas el envío."};
+     estado.textContent=msg[d.estado];
+     if(["enviado","error","revisar"].includes(d.estado))fin();
+   },()=>estado.textContent="No se pudo verificar el estado. Evita repetir el envío.");
+ }
+ try{
+   const permiso=(await dbService.collection("correoAutorizado").doc(user.uid).get({source:"server"})).data();
+   if(!permiso?.activo||permiso.correo!==user.email){estado.textContent=aviso;return;}
+   const anterior=(await ref.get({source:"server"})).data();
+   if(!dlg.open)return;
+   if(anterior&&["pendiente","procesando"].includes(anterior.estado)){seguir(anterior.id);return;}
+   form.querySelector("#remitente").textContent="Remitente · ProyectaEC ("+permiso.remitente+")";
+   form.querySelector("details div").textContent=paquete.mensaje+"\n\n"+paquete.filas.map(f=>f.criterio+" · "+f.nivel+"/4 · "+f.descripcion).join("\n");
+   const titulo=form.querySelector("#asunto");
+   titulo.value=paquete.asunto.slice(0,140);
+   estado.textContent="";form.hidden=false;campo.focus();
+ }catch{estado.textContent=aviso;return;}
+ form.onsubmit=async ev=>{
+   ev.preventDefault();
+   if(btn.disabled||authService.currentUser?.uid!==user.uid)return;
+   const para=campo.value.trim(),titulo=form.querySelector("#asunto"),asunto=titulo.value.trim();
+   if(!asunto||asunto.length>140||/[\x00-\x1f\x7f]/.test(asunto)){estado.textContent="Revisa el asunto.";titulo.focus();return;}
+   if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(para)){estado.textContent="Escribe una sola dirección válida.";return;}
+   btn.disabled=true;campo.readOnly=titulo.readOnly=true;estado.textContent="Registrando solicitud…";
+   try{
+     const id=crypto.randomUUID();
+     await ref.set({id,estado:"pendiente",creado:firebase.firestore.FieldValue.serverTimestamp(),paquete:JSON.stringify({...paquete,para,asunto})});
+     if(dlg.open)seguir(id);
+   }catch{estado.textContent="Solicitud sin confirmar. Espera un minuto y comprueba tu autorización antes de reintentar.";}
+ };
 }
-function alternarPanelCorreo() {
-    const p = document.getElementById("panelCorreoInline");
-    if (!p) return;
-    p.classList.toggle("hidden");
-    if (!p.classList.contains("hidden")) actualizarVistaPreviaCorreo();
-}
-
-function actualizarVistaPreviaCorreo() {
-    const prev = document.getElementById("correoVistaPrevia");
-    if (!prev) return;
-    const g = proyectoActivo.grupos[grupoActivoIdx];
-    const calc = calcularNotaRubrica(g.evaluacion.niveles);
-    const dest = document.getElementById("correoDestinatarios")?.value || "";
-    const subj = document.getElementById("correoAsunto")?.value || "";
-    prev.textContent = `Destinatarios: ${dest || "(ninguno)"}\nAsunto: ${subj}\nProyecto: ${proyectoActivo.codigo} - ${proyectoActivo.nombre}\nEquipo: ${g.letra} (${g.enfoque})\nResultado: ${calc.texto}\nFortalezas: ${g.evaluacion.fortalezas || "Sin observaciones"}\nSiguiente paso: ${g.evaluacion.observaciones || "Sin observaciones"}`;
-}
-
-async function enviarEvaluacionPorCorreo() {
-    if (envioCorreoEnCurso || !EMAIL_SERVICE_URL) return;
-    const estadoEl = document.getElementById("correoEstadoEnvio");
-    const btn = document.getElementById("btnEnviarCorreoReal");
-
-    if (!firebaseHabilitado || !authService || !authService.currentUser) {
-        estadoEl.innerHTML = `<span style="color:#991b1b;">Debes iniciar sesión en tu cuenta docente para autorizar el envío de correos.</span>`;
-        return;
-    }
-
-    const dest = document.getElementById("correoDestinatarios").value.split(/[,;]+/).map(s => s.trim()).filter(Boolean);
-    const asunto = document.getElementById("correoAsunto").value.trim();
-    const mensaje = document.getElementById("correoMensaje").value.trim();
-
-    if (dest.length === 0 || !asunto || !mensaje) {
-        estadoEl.innerHTML = `<span style="color:#991b1b;">Completa destinatarios, asunto y mensaje antes de enviar.</span>`;
-        return;
-    }
-
-    envioCorreoEnCurso = true;
-    btn.disabled = true;
-    estadoEl.textContent = "Enviando evaluación...";
-
-    try {
-        const idToken = await authService.currentUser.getIdToken();
-        const g = proyectoActivo.grupos[grupoActivoIdx];
-        const calc = calcularNotaRubrica(g.evaluacion.niveles);
-
-        const resp = await fetch(EMAIL_SERVICE_URL, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${idToken}`
-            },
-            body: JSON.stringify({
-                codigoProyecto: proyectoActivo.codigo,
-                nombreProyecto: proyectoActivo.nombre,
-                grupo: g.letra,
-                enfoque: g.enfoque,
-                recipients: dest,
-                subject: asunto,
-                message: mensaje,
-                evaluacion: {
-                    resultado: calc.texto,
-                    niveles: g.evaluacion.niveles,
-                    evidenciaGrupal: g.evaluacion.evidenciaGrupal,
-                    participacionIndividual: g.evaluacion.participacionIndividual,
-                    fortalezas: g.evaluacion.fortalezas,
-                    observaciones: g.evaluacion.observaciones
-                }
-            })
-        });
-
-        const data = await resp.json().catch(() => ({}));
-        if (!resp.ok) throw new Error(data.error || `Error del servidor (${resp.status})`);
-        estadoEl.innerHTML = `<span style="color:#065f46;">Envío aceptado por el servicio de correo para ${data.accepted?.length || dest.length} destinatario(s).</span>`;
-    } catch (err) {
-        estadoEl.innerHTML = `<span style="color:#991b1b;">No se pudo enviar: ${escaparHtml(err.message)}</span>`;
-    } finally {
-        envioCorreoEnCurso = false;
-        btn.disabled = false;
-    }
-}
-    // ============================================================================
 // 6. AVANCE NO DESTRUCTIVO A FASES 2 Y 3 (DESARROLLO Y SOCIALIZACIÓN)
 // ============================================================================
 // Propuestas complementarias de Ecuador en acción, filtradas por las asignaturas del proyecto.
