@@ -1687,7 +1687,7 @@ function borradorInstitucional(tipo,i){
 }
 function paqueteEvaluacion(tipo,i){
  const p=proyectoActivo,g=p.grupos[grupoActivoIdx];
- const {mensaje}=borradorInstitucional(tipo,i);
+ const {mensaje,asunto}=borradorInstitucional(tipo,i);
  let filas;
  if(tipo==="investigacion"){
    filas=CRITERIOS_RUBRICA.map(c=>[c.nombre,c.peso/10,g.evaluacion.niveles[c.id],[c.n4,c.n3,c.n2,c.n1]]);
@@ -1699,14 +1699,14 @@ function paqueteEvaluacion(tipo,i){
    filas=(tipo==="revision"?criteriosGuion:criteriosSocial).map(([nombre,...desc],j)=>[nombre,2,reg.niveles[j],desc]);
  }
  if(filas.some(f=>!/^[0-4]$/.test(String(f[2]))))throw Error("Completa los criterios pendientes antes de enviar.");
- return {tipo,mensaje,filas:filas.map(([criterio,peso,n,desc])=>({criterio,peso,nivel:Number(n),descripcion:Number(n)?desc[4-n]:"Sin evidencia"}))};
+ return {tipo,mensaje,asunto,filas:filas.map(([criterio,peso,n,desc])=>({criterio,peso,nivel:Number(n),descripcion:Number(n)?desc[4-n]:"Sin evidencia"}))};
 }
 async function prepararInstitucional(tipo,i){
  const user=authService?.currentUser;
  if(!firebaseHabilitado||!user){alert("Inicia sesión con tu cuenta docente para enviar.");return;}
  const dlg=document.createElement("dialog");
  dlg.style.cssText="width:min(94vw,570px);max-height:90vh;overflow:auto;border:1px solid #b8cbd8;border-radius:14px;padding:22px;color:#172554";
- dlg.innerHTML='<h3>Enviar rúbrica en PDF</h3><p role="status">Comprobando el permiso de envío…</p><form hidden><p id="remitente"></p><label class="field-label">Correo del estudiante o representante<input required type="email" autocomplete="off" maxlength="254" style="width:100%" placeholder="destinatario@ejemplo.com"></label><details><summary>Revisar mensaje y rúbrica</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere"></div></details><p>Revisa la dirección. La cuenta institucional procesará esta evaluación. Las respuestas llegarán a tu correo docente.</p><button class="btn btn-primary">Enviar con PDF</button></form><button class="btn btn-outline" type="button">Cerrar</button>';
+ dlg.innerHTML='<h3>Enviar rúbrica en PDF</h3><p role="status">Comprobando el permiso de envío…</p><form hidden><p id="remitente"></p><label class="field-label">Correo del estudiante o representante<input required type="email" autocomplete="off" maxlength="254" style="width:100%" placeholder="destinatario@ejemplo.com"></label><label class="field-label">Asunto<input id="asunto" required maxlength="140" style="width:100%"></label><details><summary>Revisar mensaje y rúbrica</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere"></div></details><p>La rúbrica se adjunta automáticamente en PDF. Verifica el destinatario antes de enviar.</p><button class="btn btn-primary">Enviar</button></form><button class="btn btn-outline" type="button">Cerrar</button>';
  document.body.appendChild(dlg);
  const estado=dlg.querySelector('[role=status]'),form=dlg.querySelector("form"),campo=form.querySelector("input"),btn=form.querySelector("button");
  let fin=()=>{};
@@ -1714,7 +1714,7 @@ async function prepararInstitucional(tipo,i){
  let paquete;
  try{paquete=paqueteEvaluacion(tipo,i);}catch(e){estado.textContent=e.message;return;}
  const ref=dbService.collection("correoPendiente").doc(user.uid);
- const aviso="El envío institucional requiere autorización. Puedes seguir imprimiendo la rúbrica.";
+ const aviso="El envío aún no está habilitado para esta cuenta. Puedes seguir imprimiendo la rúbrica.";
  function seguir(id){
    btn.disabled=true;
    estado.textContent="En cola. No repitas el envío.";
@@ -1734,17 +1734,20 @@ async function prepararInstitucional(tipo,i){
    if(anterior&&["pendiente","procesando"].includes(anterior.estado)){seguir(anterior.id);return;}
    form.querySelector("#remitente").textContent="Remitente · ProyectaEC ("+permiso.remitente+")";
    form.querySelector("details div").textContent=paquete.mensaje+"\n\n"+paquete.filas.map(f=>f.criterio+" · "+f.nivel+"/4 · "+f.descripcion).join("\n");
-   estado.textContent="Respuestas a "+user.email;form.hidden=false;campo.focus();
+   const titulo=form.querySelector("#asunto");
+   titulo.value=paquete.asunto.slice(0,140);
+   estado.textContent="";form.hidden=false;campo.focus();
  }catch{estado.textContent=aviso;return;}
  form.onsubmit=async ev=>{
    ev.preventDefault();
    if(btn.disabled||authService.currentUser?.uid!==user.uid)return;
-   const para=campo.value.trim();
+   const para=campo.value.trim(),titulo=form.querySelector("#asunto"),asunto=titulo.value.trim();
+   if(!asunto||asunto.length>140||/[\x00-\x1f\x7f]/.test(asunto)){estado.textContent="Revisa el asunto.";titulo.focus();return;}
    if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(para)){estado.textContent="Escribe una sola dirección válida.";return;}
-   btn.disabled=true;campo.readOnly=true;estado.textContent="Registrando solicitud…";
+   btn.disabled=true;campo.readOnly=titulo.readOnly=true;estado.textContent="Registrando solicitud…";
    try{
      const id=crypto.randomUUID();
-     await ref.set({id,estado:"pendiente",creado:firebase.firestore.FieldValue.serverTimestamp(),paquete:JSON.stringify({...paquete,para})});
+     await ref.set({id,estado:"pendiente",creado:firebase.firestore.FieldValue.serverTimestamp(),paquete:JSON.stringify({...paquete,para,asunto})});
      if(dlg.open)seguir(id);
    }catch{estado.textContent="Solicitud sin confirmar. Espera un minuto y comprueba tu autorización antes de reintentar.";}
  };
