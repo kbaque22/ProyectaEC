@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function propio(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    match /docentes/{uid}/proyectos/{id} {
+      allow read, delete: if propio(uid);
+      allow create, update: if propio(uid) && request.resource.data.docenteUid == uid;
+    }
+    match /correoAutorizado/{uid} {
+      allow get: if propio(uid);
+    }
+    match /correoPendiente/{uid} {
+      function valido() {
+        let d = request.resource.data;
+        let permiso = get(/databases/$(database)/documents/correoAutorizado/$(uid)).data;
+        return permiso.activo == true && permiso.correo == request.auth.token.email
+          && d.keys().hasOnly(['creado','estado','paquete','id'])
+          && d.id is string && d.id.size() == 36
+          && d.creado == request.time && d.estado == 'pendiente'
+          && d.paquete is string && d.paquete.size() < 24000;
+      }
+      allow get: if propio(uid);
+      allow create: if propio(uid) && valido();
+      allow update: if propio(uid) && resource.data.estado in ['enviado','error','revisar']
+          && request.time > resource.data.creado + duration.value(60, 's') && valido();
+    }
+  }
+}
