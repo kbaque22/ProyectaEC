@@ -28,10 +28,23 @@ function autorizarDocente(){
   if(!/^[a-zA-Z0-9_-]{1,128}$/.test(uid||'')||!direccion(email))throw Error('Comprueba UID y CORREO.');
   api('correoAutorizado/'+uid,'patch',{fields:{activo:{booleanValue:true},correo:{stringValue:email},remitente:{stringValue:cuenta()}}});
 }
+function probarConexion(){
+  const de=cuenta();
+  api('correoPendiente?pageSize=1&mask.fieldPaths=estado');
+  console.log('Firebase conectado.');
+  const res=brevo('smtp/email',{
+    sender:{name:'ProyectaEC',email:de},
+    headers:{'X-Sib-Sandbox':'drop'},
+    to:[{email:'prueba@example.com'}],
+    subject:'Prueba de ProyectaEC',
+    htmlContent:'<html><body>Prueba sin entrega.</body></html>'
+  });
+  const codigo=res.getResponseCode();
+  if(codigo!==201)throw Error('Brevo rechazó la prueba. Código '+codigo);
+  console.log('Brevo 201. Prueba aceptada sin enviar correo.');
+}
 function activar(){
-  const de=cuenta(),res=brevo('senders');
-  if(res.getResponseCode()!==200||!JSON.parse(res.getContentText()).senders.some(s=>s.active&&s.email===de))throw Error('Verifica el remitente en Brevo y la clave privada.');
-  api('correoPendiente?pageSize=1');
+  probarConexion();
   if(!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='procesar'))ScriptApp.newTrigger('procesar').timeBased().everyMinutes(1).create();
 }
 function cambiar(doc,estado){
