@@ -36,14 +36,24 @@ for(const grado of ['5to','6to','7mo']){
  });
 }
 console.log(count,'guías generadas, 50 claves y 200 combinaciones de apoyo revisadas');
-authService={currentUser:{uid:'demo'}};
-abrirEncuestaPiloto();
-assert.equal(el.preguntasPiloto.innerHTML.split('<select').length-1,5);
-let impresion='';
-abrirVentanaImpresionLista=(t,h)=>impresion=h;
-el.respuestasPiloto.elements.namedItem=id=>id==='mejoraPiloto'?{value:'<prueba>'}:{value:'5',selectedOptions:[{textContent:'Muy de acuerdo'}]};
-imprimirEncuestaPiloto();
-assert(impresion.includes('&lt;prueba&gt;'));assert(impresion.includes('Muy de acuerdo'));
-console.log('Encuesta para imprimir probada');
+const eventos=[];
+el.filaEstrellas.children=Array.from({length:5},()=>({classList:{toggle(){}},lastElementChild:{}}));
+el.encuestaPiloto.showModal=()=>{el.encuestaPiloto.open=true};
+el.respuestasPiloto.elements.puntos={value:'4'};
+authService={currentUser:{uid:'demo',emailVerified:true}};
+dbService={collection:n=>({doc:uid=>({set:async d=>eventos.push([n,uid,d])})})};
+abrirEncuestaPiloto(true);
+assert(el.encuestaPiloto.open);assert(el.enviarVoto.disabled);
+const votar=()=>el.respuestasPiloto.onsubmit({preventDefault(){}});
+el.filaEstrellas.onchange();await votar();
+assert.deepEqual(eventos,[['valoraciones','demo',{estrellas:4}]]);
+assert(el.estadoEncuesta.textContent.includes('guardada'));
+el.encuestaPiloto.open=false;abrirEncuestaPiloto(true);assert(!el.encuestaPiloto.open);
+abrirEncuestaPiloto();el.respuestasPiloto.elements.puntos.value='6';el.filaEstrellas.onchange();await votar();assert.equal(eventos.length,1);
+el.respuestasPiloto.elements.puntos.value='5';el.filaEstrellas.onchange();await votar();
+assert.deepEqual(eventos[1],['valoraciones','demo',{estrellas:5}]);
+el.encuestaPiloto.open=false;abrirEncuestaPiloto();dbService.collection=()=>{throw {code:'permission-denied'}};el.filaEstrellas.onchange();await votar();assert(el.estadoEncuesta.textContent.includes('No se guardó'));
+authService.currentUser.emailVerified=false;el.encuestaPiloto.open=false;abrirEncuestaPiloto();assert(el.enviarVoto.hidden);
+console.log('Valoraciones simuladas correctas');
 })()
 `);
