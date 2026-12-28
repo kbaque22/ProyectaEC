@@ -12,6 +12,13 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email_verified == true
         && request.auth.token.email is string;
     }
+    match /valoraciones/{uid} {
+      allow create, update: if propio(uid) && verificado()
+        && request.resource.data.keys().hasOnly(['estrellas'])
+        && request.resource.data.estrellas is int
+        && request.resource.data.estrellas >= 1
+        && request.resource.data.estrellas <= 5;
+    }
     function autorizado(conf) {
       return verificado() && (conf.abierto == true ||
         conf.prueba == request.auth.token.email.lower());
