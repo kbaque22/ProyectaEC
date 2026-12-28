@@ -8,22 +8,32 @@ service cloud.firestore {
       allow read, delete: if propio(uid);
       allow create, update: if propio(uid) && request.resource.data.docenteUid == uid;
     }
-    match /correoAutorizado/{uid} {
-      allow get: if propio(uid);
+    function verificado() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.email is string;
     }
-    match /correoPendiente/{uid} {
+    function autorizado(conf) {
+      return verificado() && (conf.abierto == true ||
+        conf.prueba == request.auth.token.email.lower());
+    }
+    match /correoAjustes/estado {
+      allow get: if autorizado(resource.data);
+    }
+    match /correoVerificado/{uid} {
       function valido() {
         let d = request.resource.data;
-        let permiso = get(/databases/$(database)/documents/correoAutorizado/$(uid)).data;
-        return permiso.activo == true && permiso.correo == request.auth.token.email
-          && d.keys().hasOnly(['creado','estado','paquete','id'])
+        return autorizado(get(/databases/$(database)/documents/correoAjustes/estado).data)
+          && d.keys().hasOnly(['creado','estado','paquete','id','correo','proyecto'])
+          && d.correo == request.auth.token.email
+          && d.proyecto is string && d.proyecto.matches('^[a-zA-Z0-9_-]{1,128}$')
+          && exists(/databases/$(database)/documents/docentes/$(uid)/proyectos/$(d.proyecto))
           && d.id is string && d.id.size() == 36
           && d.creado == request.time && d.estado == 'pendiente'
           && d.paquete is string && d.paquete.size() < 24000;
       }
-      allow get: if propio(uid);
+      allow get: if propio(uid) && verificado();
       allow create: if propio(uid) && valido();
-      allow update: if propio(uid) && resource.data.estado in ['enviado','error','revisar']
+      allow update: if propio(uid) && resource.data.estado in ['enviado','error','revisar','limite','agotado','denegado']
           && request.time > resource.data.creado + duration.value(60, 's') && valido();
     }
   }
