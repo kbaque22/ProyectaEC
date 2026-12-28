@@ -225,6 +225,13 @@
         </div>
       </form>
     </section>
+    <section id="verificacionDocente" class="panel" hidden>
+      <strong>Verifica tu correo para enviar rúbricas</strong>
+      <p>Puedes seguir trabajando e imprimir tus guías. Para enviar evaluaciones, abre el enlace de verificación en tu correo y vuelve aquí.</p>
+      <button type="button" id="pedirVerificacion" class="btn btn-primary">Enviar enlace de verificación</button>
+      <button type="button" id="confirmarVerificacion" class="btn btn-outline">Ya verifiqué mi correo</button>
+      <p id="avisoVerificacion" role="status"></p>
+    </section>
     <div id="laboratorio" hidden>
     <section id="vistaInicio" class="panel">
         <h2 style="margin-top:0; color:var(--primary);">Bienvenido/a al Laboratorio ProyectaEC</h2>
@@ -563,6 +570,7 @@ window.addEventListener("DOMContentLoaded", async () => {
                 document.getElementById("laboratorio").hidden=true;
                 document.getElementById("panelCuentaCloud").classList.toggle("hidden",!!user);
                 document.getElementById("estadoCuenta").hidden=!user;
+                document.getElementById("verificacionDocente").hidden=!user||user.emailVerified;
                 if(user)document.getElementById("formAcceso").reset();
                 document.getElementById("buscarCodigoInput").value="";
                 proyectoActivo=null;proyectosCache=[];
@@ -596,7 +604,32 @@ window.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("storageBannerText").textContent="No se pudo conectar con las cuentas. Revisa tu conexión y recarga la página.";
 });
 
+async function verificarAcceso(enviar){
+ const u=authService.currentUser;
+ if(!u)return false;
+ const bloque=document.getElementById("verificacionDocente"),aviso=document.getElementById("avisoVerificacion");
+ const botones=bloque.querySelectorAll("button");
+ botones.forEach(b=>b.disabled=true);
+ try{
+   if(enviar){
+     await u.sendEmailVerification();
+     aviso.textContent="Enlace enviado. Revisa también el correo no deseado.";
+     return false;
+   }
+   await u.reload();
+   if(!u.emailVerified||authService.currentUser?.uid!==u.uid){
+     aviso.textContent="Aún falta confirmar el enlace enviado a tu correo.";return false;
+   }
+   await u.getIdToken(true);
+   bloque.hidden=true;return true;
+ }catch(e){
+   aviso.textContent=e.code==="auth/too-many-requests"?"Espera unos minutos antes de solicitar otro enlace.":"No se pudo verificar el correo. Revisa tu conexión y vuelve a intentarlo.";
+   return false;
+ }finally{botones.forEach(b=>b.disabled=false);}
+}
 function configurarAcceso(){
+ document.getElementById("pedirVerificacion").onclick=()=>verificarAcceso(true);
+ document.getElementById("confirmarVerificacion").onclick=()=>verificarAcceso(false);
  const el=id=>document.getElementById(id);
  const form=el("formAcceso"),correo=el("cloudEmailInput"),clave=el("cloudPassInput"),otra=el("confirmarClave"),ver=el("verClave");
  let modo="inicio",ocupado=false;
@@ -646,7 +679,7 @@ function configurarAcceso(){
    const aviso="Si el correo está registrado, recibirás un enlace. Revisa también la carpeta de correo no deseado.";
    try{
      if(rec){await authService.sendPasswordResetEmail(email);informar(aviso);}
-     else if(alta)await authService.createUserWithEmailAndPassword(email,pass);
+     else if(alta){await authService.createUserWithEmailAndPassword(email,pass);await verificarAcceso(true);}
      else await authService.signInWithEmailAndPassword(email,pass);
    }catch(err){
      if(rec&&err.code==="auth/user-not-found")return informar(aviso);
@@ -1569,31 +1602,38 @@ function paqueteEvaluacion(tipo,i){
 async function prepararInstitucional(tipo,i){
  const user=authService?.currentUser;
  if(!firebaseHabilitado||!user){alert("Inicia sesión con tu cuenta docente para enviar.");return;}
+ if(!user.emailVerified){
+   const panel=document.getElementById("verificacionDocente");
+   panel.hidden=false;panel.scrollIntoView({block:"center"});document.getElementById("pedirVerificacion").focus();return;
+ }
+ const proyecto=proyectoActivo.id;
  const dlg=document.createElement("dialog");
  dlg.style.cssText="width:min(94vw,570px);max-height:90vh;overflow:auto;border:1px solid #b8cbd8;border-radius:14px;padding:22px;color:#172554";
- dlg.innerHTML='<h3>Enviar rúbrica en PDF</h3><p role="status">Comprobando el permiso de envío…</p><form hidden><p id="remitente"></p><label class="field-label">Correo del estudiante o representante<input required type="email" autocomplete="off" maxlength="254" style="width:100%" placeholder="destinatario@ejemplo.com"></label><label class="field-label">Asunto<input id="asunto" required maxlength="140" style="width:100%"></label><details><summary>Revisar mensaje y rúbrica</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere"></div></details><p>La rúbrica se adjunta automáticamente en PDF. Verifica el destinatario antes de enviar.</p><button class="btn btn-primary">Enviar</button></form><button class="btn btn-outline" type="button">Cerrar</button>';
+ dlg.innerHTML='<h3>Enviar rúbrica en PDF</h3><p role="status">Comprobando el permiso de envío…</p><form hidden><p id="remitente"></p><label class="field-label">Correo del estudiante o representante<input required type="email" autocomplete="off" maxlength="254" style="width:100%" placeholder="destinatario@ejemplo.com"></label><label class="field-label">Asunto<input id="asunto" required maxlength="140" style="width:100%"></label><details><summary>Revisar la información del PDF</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere"></div></details><p>La rúbrica se adjunta automáticamente en PDF. Verifica el destinatario antes de enviar.</p><button class="btn btn-primary">Enviar</button></form><button class="btn btn-outline" type="button">Cerrar</button>';
  document.body.appendChild(dlg);
  const estado=dlg.querySelector('[role=status]'),form=dlg.querySelector("form"),campo=form.querySelector("input"),btn=form.querySelector("button");
  let fin=()=>{};
  dlg.lastElementChild.onclick=()=>dlg.close();dlg.onclose=()=>{fin();dlg.remove();};dlg.showModal();
  let paquete;
  try{paquete=paqueteEvaluacion(tipo,i);}catch(e){estado.textContent=e.message;return;}
- const ref=dbService.collection("correoPendiente").doc(user.uid);
- const aviso="El envío aún no está habilitado para esta cuenta. Puedes seguir imprimiendo la rúbrica.";
+ const ref=dbService.collection("correoVerificado").doc(user.uid);
+ const aviso="El envío está en prueba privada o pendiente de configuración. Puedes seguir imprimiendo la rúbrica.";
  function seguir(id){
    btn.disabled=true;
    estado.textContent="En cola. No repitas el envío.";
    fin=ref.onSnapshot(doc=>{
      const d=doc.data();
      if(!d||d.id!==id)return;
-     const msg={enviado:"El servicio de correo aceptó el envío. Esto no confirma la entrega.",error:"No se envió. Consulta con la administración.",revisar:"No se pudo confirmar el envío. Verifica antes de repetirlo.",procesando:"Procesando el PDF…",pendiente:"En cola. No repitas el envío."};
+     const msg={limite:"Alcanzaste los 20 envíos diarios. Vuelve mañana.",agotado:"Se agotó el cupo diario de ProyectaEC.",denegado:"Revisa tu autorización y el proyecto guardado.",enviado:"El servicio de correo aceptó el envío. Esto no confirma la entrega.",error:"No se envió. Consulta con la administración.",revisar:"No se pudo confirmar el envío. Verifica antes de repetirlo.",procesando:"Procesando el PDF…",pendiente:"En cola. No repitas el envío."};
      estado.textContent=msg[d.estado];
-     if(["enviado","error","revisar"].includes(d.estado))fin();
+     if(!["pendiente","procesando"].includes(d.estado))fin();
    },()=>estado.textContent="No se pudo verificar el estado. Evita repetir el envío.");
  }
  try{
-   const permiso=(await dbService.collection("correoAutorizado").doc(user.uid).get({source:"server"})).data();
-   if(!permiso?.activo||permiso.correo!==user.email){estado.textContent=aviso;return;}
+   await user.getIdToken(true);
+   const permiso=(await dbService.collection("correoAjustes").doc("estado").get({source:"server"})).data();
+   if(!permiso||(!permiso.abierto&&permiso.prueba!==user.email.toLowerCase())){estado.textContent=aviso;return;}
+   if(!permiso.abierto){campo.value=user.email;campo.readOnly=true;}
    const anterior=(await ref.get({source:"server"})).data();
    if(!dlg.open)return;
    if(anterior&&["pendiente","procesando"].includes(anterior.estado)){seguir(anterior.id);return;}
@@ -1601,8 +1641,11 @@ async function prepararInstitucional(tipo,i){
    form.querySelector("details div").textContent=paquete.mensaje+"\n\n"+paquete.filas.map(f=>f.criterio+" · "+f.nivel+"/4 · "+f.descripcion).join("\n");
    const titulo=form.querySelector("#asunto");
    titulo.value=paquete.asunto.slice(0,140);
-   estado.textContent="";form.hidden=false;campo.focus();
- }catch{estado.textContent=aviso;return;}
+   const espera=Math.ceil((anterior?.creado?.toMillis?.()+61000-Date.now())/1000);
+   if(espera>0){estado.textContent="Espera "+espera+" segundos y vuelve a abrir la rúbrica para enviar otra solicitud.";return;}
+   estado.textContent=(permiso.abierto?"":"Prueba privada. Solo puedes enviarte la rúbrica a ti. " )+"Máximo 20 intentos diarios. Tu nombre y correo verificado aparecerán en el mensaje.";
+   form.hidden=false;campo.focus();
+ }catch(e){estado.textContent=e.code==="permission-denied"?aviso:"No pudimos comprobar el acceso. Revisa tu conexión e inicia sesión de nuevo.";return;}
  form.onsubmit=async ev=>{
    ev.preventDefault();
    if(btn.disabled||authService.currentUser?.uid!==user.uid)return;
@@ -1612,9 +1655,9 @@ async function prepararInstitucional(tipo,i){
    btn.disabled=true;campo.readOnly=titulo.readOnly=true;estado.textContent="Registrando solicitud…";
    try{
      const id=crypto.randomUUID();
-     await ref.set({id,estado:"pendiente",creado:firebase.firestore.FieldValue.serverTimestamp(),paquete:JSON.stringify({...paquete,para,asunto})});
+     await ref.set({id,correo:user.email,proyecto,estado:"pendiente",creado:firebase.firestore.FieldValue.serverTimestamp(),paquete:JSON.stringify({...paquete,para,asunto})});
      if(dlg.open)seguir(id);
-   }catch{estado.textContent="Solicitud sin confirmar. Espera un minuto y comprueba tu autorización antes de reintentar.";}
+   }catch{estado.textContent="Solicitud sin confirmar. Revisa que el proyecto esté guardado y espera un minuto antes de reintentar.";}
  };
 }
 // 6. AVANCE NO DESTRUCTIVO A FASES 2 Y 3 (DESARROLLO Y SOCIALIZACIÓN)
