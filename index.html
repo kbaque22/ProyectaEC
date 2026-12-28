@@ -181,7 +181,17 @@
 .tabla-dev select{min-width:130px}
 .desarrollo fieldset{background:white;overflow-wrap:anywhere}
 </style>
-</head>
+<style>
+.recursos{display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap;margin:0 0 18px}
+.recursos a,#panelCuentaCloud a,#encuestaPiloto a{font-weight:650;color:var(--primary);text-underline-offset:3px}
+.recursos a:first-child{color:var(--secondary)}
+#encuestaPiloto{border:0;border-top:5px solid var(--secondary);border-radius:12px;padding:22px;color:var(--text);width:min(94vw,590px);max-height:90vh;overflow:auto}
+#encuestaPiloto::backdrop{background:#0f294888}
+#encuestaPiloto h2{color:var(--primary);font-size:1.25rem;margin:0}
+#encuestaPiloto p,.notaPiloto{font-size:.93rem;line-height:1.45}
+.notaPiloto{background:#edf8f6;border-left:3px solid var(--secondary);padding:10px 14px}
+@media print{.recursos,.notaPiloto,#encuestaPiloto{display:none!important}}
+</style></head>
 <body>
 <style>[hidden]{display:none!important}</style>
 
@@ -195,6 +205,10 @@
             Cuenta docente
         </div>
     </header>
+    <nav class="recursos" aria-label="Ayuda y privacidad">
+      <a href="guia.html" target="_blank" rel="noopener">Guía rápida docente ↗</a>
+      <a href="privacidad.html" target="_blank" rel="noopener">Aviso de privacidad ↗</a>
+    </nav>
 
     <div class="banner-storage" id="estadoCuenta">
       <div id="storageBannerText" role="status">Conectando con tu cuenta…</div>
@@ -202,6 +216,7 @@
     <section id="panelCuentaCloud" class="panel hidden" style="max-width:560px;margin:26px auto">
       <h2 id="tituloAcceso" style="margin:0;color:var(--primary)">Acceso docente</h2>
       <p id="ayudaAcceso" class="help-text">Usa el correo y la contraseña que registraste en ProyectaEC.</p>
+      <p class="notaPiloto">Piloto docente · Utiliza casos ficticios y códigos de equipo. Antes de registrarte, consulta <a href="privacidad.html" target="_blank" rel="noopener">qué datos se guardan</a>.</p>
       <form id="formAcceso" novalidate>
         <div class="form-group">
           <label class="field-label" for="cloudEmailInput">Correo electrónico</label>
@@ -233,6 +248,18 @@
       <p id="avisoVerificacion" role="status"></p>
     </section>
     <div id="laboratorio" hidden>
+<dialog id="encuestaPiloto" aria-labelledby="tituloEncuesta">
+ <form id="respuestasPiloto">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 id="tituloEncuesta">Tu experiencia en ProyectaEC</h2><button type="button" class="btn btn-outline" onclick="this.closest('dialog').close()">Cerrar</button></div>
+ <p>Encuesta voluntaria para docentes y revisores · 2 minutos. Puedes elegir «Sin probar» si no usaste una función.</p>
+ <p>Responde e imprime tu copia o guárdala en PDF. Puedes compartirla voluntariamente con la coordinación del piloto. La página no registra tus respuestas.</p>
+ <div id="preguntasPiloto"></div>
+ <label class="field-label" for="mejoraPiloto">¿En qué paso te detuviste o qué mejorarías? (Opcional)</label>
+ <textarea id="mejoraPiloto" maxlength="400" rows="3" placeholder="Evita nombres, correos y datos de estudiantes."></textarea>
+ <button type="button" class="btn btn-primary" onclick="imprimirEncuestaPiloto()">Imprimir o guardar copia en PDF</button>
+ <p role="status" id="estadoEncuesta"></p>
+ </form>
+</dialog>
     <section id="vistaInicio" class="panel">
         <h2 style="margin-top:0; color:var(--primary);">Bienvenido/a al Laboratorio ProyectaEC</h2>
         <p style="margin-top:0; color:#334155;">Elige una opción para comenzar o retomar tu planificación:</p>
@@ -254,6 +281,7 @@
                 <button type="button" class="btn btn-secondary btn-lg" onclick="abrirVistaContinuar()">Continuar un proyecto guardado</button>
             </div>
         </div>
+        <div class="notaPiloto"><strong>¿Ya probaste el laboratorio?</strong> <button class="btn btn-outline" type="button" onclick="abrirEncuestaPiloto()">Responder encuesta · 2 min</button></div>
     </section>
 
     <!-- ====================================================================== -->
@@ -302,7 +330,7 @@
             <div class="form-grid">
                 <div>
                     <div class="form-group">
-                        <label class="field-label" for="wizDocente">Nombre del docente:</label>
+                        <label class="field-label" for="wizDocente">Nombre docente (usa un alias en el piloto)</label>
                         <input type="text" id="wizDocente" placeholder="Ej. Prof. María Fernanda Solís">
                     </div>
 
@@ -566,6 +594,10 @@ window.addEventListener("DOMContentLoaded", async () => {
 
             configurarAcceso();
             authService.onAuthStateChanged(async (user) => {
+                const encuesta=document.getElementById("encuestaPiloto");
+                if(encuesta.open)encuesta.close();
+                const formPiloto=document.getElementById("respuestasPiloto");
+                formPiloto.reset();delete formPiloto.dataset.uid;
                 clearTimeout(timerAutoguardado);
                 document.getElementById("laboratorio").hidden=true;
                 document.getElementById("panelCuentaCloud").classList.toggle("hidden",!!user);
@@ -604,6 +636,39 @@ window.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("storageBannerText").textContent="No se pudo conectar con las cuentas. Revisa tu conexión y recarga la página.";
 });
 
+const preguntasPiloto=[
+ ["planificar","Pude crear mi planificación sin ayuda."],
+ ["tiempo","Ahorré tiempo frente a mi forma habitual de planificar."],
+ ["inclusion","Encontré apoyos que facilitan la participación de mi equipo."],
+ ["evaluacion","Las rúbricas me ayudaron a valorar el trabajo de los estudiantes."],
+ ["recomendacion","Recomendaría ProyectaEC a otro docente."]
+];
+function imprimirEncuestaPiloto(){
+ const form=document.getElementById('respuestasPiloto');
+ const filas=preguntasPiloto.map(([id,p])=>{
+   const campo=form.elements.namedItem(id);
+   return '<tr><td>'+p+'</td><td>'+(campo.value===''?'___________________':escaparHtml(campo.selectedOptions[0].textContent))+'</td></tr>';
+ }).join('');
+ abrirVentanaImpresionLista('Encuesta docente de ProyectaEC',
+   '<h1>ProyectaEC · Encuesta de satisfacción</h1><p>1 · Muy en desacuerdo, 2 · En desacuerdo, 3 · Ni de acuerdo ni en desacuerdo, 4 · De acuerdo, 5 · Muy de acuerdo. Usa «Sin probar» si no utilizaste una función.</p>'+
+   '<table class="work-table"><tr><th>Experiencia de uso</th><th>Valoración</th></tr>'+filas+'</table>'+
+   '<p>¿En qué paso te detuviste o qué mejorarías? Evita datos personales.</p><p style="overflow-wrap:anywhere">'+escaparHtml(form.elements.namedItem('mejoraPiloto').value)+'</p>'+
+   '<div class="write-lines"></div><div class="write-lines"></div><p>Compartir esta copia es voluntario. Se utilizará para mejorar el laboratorio y comunicar resultados agrupados. Imprimirla no envía la respuesta.</p>',false);
+}
+function abrirEncuestaPiloto(){
+ const user=authService?.currentUser;
+ if(!user)return;
+ const dlg=document.getElementById("encuestaPiloto"),form=document.getElementById("respuestasPiloto");
+ const estado=document.getElementById("estadoEncuesta");
+ if(form.dataset.uid!==user.uid){
+   form.reset();form.dataset.uid=user.uid;estado.textContent="";
+   
+   document.getElementById("preguntasPiloto").innerHTML=preguntasPiloto.map(([id,p],i)=>
+   '<div class="form-group"><label class="field-label" for="op_'+id+'">'+(i+1)+'. '+p+'</label><select id="op_'+id+'" name="'+id+'" required><option value="">Selecciona una opción</option>'+["Sin probar","1 · Muy en desacuerdo","2 · En desacuerdo","3 · Ni de acuerdo ni en desacuerdo","4 · De acuerdo","5 · Muy de acuerdo"].map((t,v)=>'<option value="'+v+'">'+t+'</option>').join("")+'</select></div>').join("");
+ }
+ dlg.showModal();
+ form.onsubmit=ev=>ev.preventDefault();
+}
 async function verificarAcceso(enviar){
  const u=authService.currentUser;
  if(!u)return false;
@@ -645,7 +710,7 @@ function configurarAcceso(){
    modo=nuevo;
    const alta=modo==="alta",rec=modo==="recuperar";
    el("tituloAcceso").textContent=alta?"Crear cuenta docente":rec?"Recuperar contraseña":"Acceso docente";
-   el("ayudaAcceso").textContent=alta?"Escribe tu correo y elige una contraseña de al menos 6 caracteres para ProyectaEC.":rec?"Escribe el correo con el que te registraste. Te enviaremos un enlace para cambiar tu contraseña.":"Usa el correo y la contraseña que registraste en ProyectaEC.";
+   el("ayudaAcceso").textContent=alta?"Escribe tu correo y elige una contraseña de al menos 6 caracteres. Recibirás un enlace de verificación.":rec?"Escribe el correo con el que te registraste. Te enviaremos un enlace para cambiar tu contraseña.":"Usa el correo y la contraseña que registraste en ProyectaEC.";
    el("btnCloudLogin").textContent=alta?"Crear mi cuenta":rec?"Enviar enlace de recuperación":"Iniciar sesión";
    el("recuperarClave").hidden=rec;
    el("btnCloudRegister").hidden=modo!=="inicio";
@@ -990,6 +1055,7 @@ async function finalizarYGenerarProyecto() {
                         preguntaCentral: gMat.preguntaCentral,
                         materiales: gMat.materiales,
                         rolesEquipo: gMat.rolesEquipo,
+                        ...(gMat.orientacion?{orientacion:gMat.orientacion}:{}),
                         htmlCuerpo: gMat.contenidoCompleto()
                     };
                 }
@@ -1351,7 +1417,7 @@ function renderizarPestanaGuias() {
                 <strong>Fase de Investigación:</strong> Organizada en cuatro sesiones de hasta 50 minutos.<br>
                 <strong>Producto que prepara ${escaparHtml(g.letra)} para Desarrollo:</strong> ${escaparHtml(planEquipo(proyectoActivo,g).titulo)}
             </div>
-            ${integrantesFijos(g).length?"":'<label>Completa la lista inicial de este equipo. Escribe una cantidad o nombres separados por comas.<input id="listaPendiente"></label><button class="btn btn-primary" onclick="fijarListaInicial()">Confirmar integrantes</button>'}
+            ${integrantesFijos(g).length?"":'<label>Completa la lista inicial de este equipo. Escribe una cantidad o códigos separados por comas.<input id="listaPendiente"></label><button class="btn btn-primary" onclick="fijarListaInicial()">Confirmar integrantes</button>'}
             ${tarjetas}
             <div style="margin-top:12px;">
                 <button type="button" class="btn btn-outline" onclick="imprimirSolucionarioGrupo()">Imprimir solucionario docente (${escaparHtml(g.letra)})</button>
@@ -1609,7 +1675,7 @@ async function prepararInstitucional(tipo,i){
  const proyecto=proyectoActivo.id;
  const dlg=document.createElement("dialog");
  dlg.style.cssText="width:min(94vw,570px);max-height:90vh;overflow:auto;border:1px solid #b8cbd8;border-radius:14px;padding:22px;color:#172554";
- dlg.innerHTML='<h3>Enviar rúbrica en PDF</h3><p role="status">Comprobando el permiso de envío…</p><form hidden><p id="remitente"></p><label class="field-label">Correo del estudiante o representante<input required type="email" autocomplete="off" maxlength="254" style="width:100%" placeholder="destinatario@ejemplo.com"></label><label class="field-label">Asunto<input id="asunto" required maxlength="140" style="width:100%"></label><details><summary>Revisar la información del PDF</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere"></div></details><p>La rúbrica se adjunta automáticamente en PDF. Verifica el destinatario antes de enviar.</p><button class="btn btn-primary">Enviar</button></form><button class="btn btn-outline" type="button">Cerrar</button>';
+ dlg.innerHTML='<h3>Enviar rúbrica en PDF</h3><p role="status">Comprobando el permiso de envío…</p><form hidden><p id="remitente"></p><label class="field-label">Correo del estudiante o representante<input required type="email" autocomplete="off" maxlength="254" style="width:100%" placeholder="destinatario@ejemplo.com"></label><label class="field-label">Asunto<input id="asunto" required maxlength="140" style="width:100%"></label><details><summary>Revisar la información del PDF</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere"></div></details><p>El PDF incluye la evaluación. En el piloto usa datos ficticios y tu propia dirección. Revisa el destinatario antes de enviar.</p><button class="btn btn-primary">Enviar</button></form><button class="btn btn-outline" type="button">Cerrar</button>';
  document.body.appendChild(dlg);
  const estado=dlg.querySelector('[role=status]'),form=dlg.querySelector("form"),campo=form.querySelector("input"),btn=form.querySelector("button");
  let fin=()=>{};
@@ -1691,37 +1757,137 @@ function retoNivel(grado,i){
 }
 function planNivel(p,g){
  const r=retoNivel(p.grado,g.retoIdx);
- const areas=materiasDelProyecto(p).map(a=>({area:nombreArea(a),tarea:r.tareas[areasProyecto.indexOf(a)]}));
+ const areas=materiasDelProyecto(p).map(a=>({area:nombreArea(a),tarea:g.guias?.[a]?.orientacion?secuenciaArea(r,g.retoIdx,areasProyecto.indexOf(a)).aplicacion:r.tareas[areasProyecto.indexOf(a)]}));
  return {tema:r.tema,titulo:r.titulo,tipo:"panel",areas,meta:"Preparen un recurso para la feria escolar sobre «"+r.tema+"». Expliquen el problema y valoren la propuesta de "+r.accion+".",
  preguntas:[r.pregunta,"¿Qué muestran los dos registros de la guía sobre "+r.unidad+"?"],
  boceto:"Planifiquen el título, la ubicación de los dos registros y la propuesta del equipo.",
  revision:["Se distingue el primer registro del segundo.","La propuesta se apoya en lo observado y respeta los datos del caso."],
  mejora:"¿Qué cambiaron para explicar mejor su propuesta sobre «"+r.tema+"»?",
- pistas:[r.pregunta+" Expliquen cómo organizaron los datos en su producto.","Incluimos el texto escrito y explicamos su mensaje.","Mostramos el gráfico y explicamos "+(r.simple?"la diferencia entre los conteos.":"cómo calculamos el porcentaje de reducción."),"Distinguimos una observación ambiental de una hipótesis.","Indicamos quién puede actuar en la comunidad y cómo.","Explicamos los símbolos de cada registro.", "¿Qué opinan de la idea de "+r.accion+"?"]};
+ pistas:[r.pregunta+" Expliquen cómo organizaron los datos en su producto.","Incluimos el texto escrito y explicamos su mensaje.","Mostramos el gráfico y explicamos "+(r.simple?"la diferencia entre los conteos.":"cómo calculamos el porcentaje de reducción."),"Distinguimos una observación ambiental de una hipótesis.","Indicamos quién puede actuar en la comunidad y cómo.","Explicamos las formas y etiquetas que usamos para que se entienda la comparación.", "¿Qué opinan de la idea de "+r.accion+"?"]};
 }
+const contextosAula={
+ "5to":[
+ ["las semillas de cacao","quienes cuidan el semillero","Una semilla sembrada todavía puede tardar en germinar. Para saber si brota, hay que reconocer el recipiente y observarlo varios días.","¿Cuántas semillas llegaron a germinar?","semilla → siembra → observación del brote"],
+ ["las revisiones del huerto","los equipos de riego","Una visita no equivale a un surco diferente. Al repetir una revisión en el mismo lugar, otro surco puede quedar sin atender.","¿Qué surcos recibieron más de una visita?","surco → fecha de revisión → turno siguiente"],
+ ["los rastros del sendero","los visitantes del sendero","Dos personas pueden dibujar el mismo rastro. Una huella y su dibujo tampoco son el animal que la dejó.","¿Cuántos animales distintos dejaron huellas?","lugar → dibujo del rastro → nota de observación"],
+ ["las envolturas de la playa","los visitantes de la playa","Las envolturas pueden llegar con el viento o quedar en la arena tras una visita. Contarlas no permite identificar a quien las dejó.","¿Cómo llegó cada envoltura a la playa?","antes de entrar → durante el recorrido → al salir"],
+ ["las etiquetas de los sobres","las aulas de la feria","La región indica de dónde procede una muestra. Dos sobres con el mismo nombre de planta pueden proceder de regiones distintas.","¿Cuántas especies distintas había en la feria?","nombre de la planta → región → símbolo de la etiqueta"]
+ ],
+ "6to":[
+ ["el riego","los encargados de la huerta","Un menor consumo puede indicar ahorro o riego insuficiente. Para decidir, conviene observar la humedad a igual profundidad, después del mismo tiempo y en suelos comparables.","¿Con qué método se conservó más humedad?","humedad del suelo a la misma profundidad"],
+ ["el uso del sendero","los guías y visitantes del páramo","En un día con menos visitantes puede haber menos salidas aun si las señales no cambian la conducta. Una persona puede salir de la ruta más de una vez.","¿Cuántos visitantes recorrieron el sendero cada día?","número de visitantes durante cada observación"],
+ ["los registros sonoros","los guías de la comunidad","Un motor puede ocultar sonidos en la grabación. También varían la distancia del micrófono y la duración de la escucha. Un canto repetido no identifica a otro individuo.","¿Cuántas aves distintas cantaron?","duración y nivel de ruido en cada grabación"],
+ ["la luz en la playa","los vecinos y responsables de la iluminación","Contar luces visibles desde un punto no mide la intensidad de luz que recibe la arena. La hora y el ángulo de observación pueden alterar la comparación.","¿Cuánta luz recibió realmente la arena?","intensidad de la luz desde puntos fijos a la misma hora"],
+ ["los empaques de la feria","los organizadores y asistentes","Una feria con menos personas puede dejar menos empaques. Para comparar las jornadas conviene registrar también cuántas personas asistieron y cuántos puestos abrieron.","¿Cuántos empaques se desecharon por asistente?","asistencia y cantidad de puestos de cada jornada"]
+ ]};
+function secuenciaArea(r,i,k){
+ const [tema,actor,nota,incognita,pista]=contextosAula[r.simple?"5to":"6to"][i];
+ const a=r.a,b=r.b,d=Math.abs(a-b),pct=100*d/a,verbo=b>a?"aumentó":"disminuyó";
+ const dato="El registro de "+r.unidad+" pasó de "+a+" a "+b+".";
+
+ const contenidos=r.simple?[
+ ["Ordena un relato breve sobre "+tema+".","¿Qué palabra usarías para contar lo que ocurrió después?","Secuencia","Orden de las acciones de un relato.",
+ ["¿Qué título anuncia el tema de la bitácora?",r.tema,"El horario de la feria deportiva","La historia de un viaje en tren"],
+ ["¿Qué frase recoge un dato del texto?",dato,"Este fue el mejor proyecto.","El equipo repetirá la actividad todos los meses."],
+ ["¿Qué palabra enlaza el primer momento con el siguiente?","Luego","Porque","Aunque"],
+ ["¿Qué oración expresa una opinión?","El trabajo fue emocionante.",dato,"La bitácora tiene dos registros."],
+ "Explica con tus palabras qué ocurrió entre los dos registros. ¿Qué pista del relato te ayudó?",
+ "Ordena estas pistas en tres recuadros y ponles un título. "+pista+".","Escribe tres oraciones sobre "+tema+" usando «Primero», «Luego» y «Al final». Si propones un paso nuevo, di que es una idea.","Una secuencia comprensible con conectores y un dato fiel al texto."],
+ ["Compara cantidades de "+r.unidad+" en un gráfico de barras.","¿Qué dos cantidades has comparado alguna vez?","Diferencia","Distancia entre dos cantidades. Resta la menor de la mayor.",
+ ["¿Qué operación muestra la diferencia?",Math.max(a,b)+" − "+Math.min(a,b),a+" + "+b,a+" × "+b],
+ ["¿Cuál es la diferencia?",d,d+1,a+b],
+ ["¿Cómo cambió la cantidad?",b>a?"Aumentó":"Disminuyó","Permaneció igual",b>a?"Disminuyó":"Aumentó"],
+ ["¿Dónde deben comenzar las dos barras para comparar sus alturas?","En la misma línea de cero","En líneas diferentes","En el número mayor"],
+ "¿Qué barra será más larga? Explica tu elección antes de dibujar.",
+ "Escribe el mayor y el menor de los dos registros. Calcula su diferencia y compruébala con una suma.","Dibuja dos barras con la misma escala, nómbralas y escribe cuántas unidades de diferencia hay.","Barras desde cero. "+Math.max(a,b)+" − "+Math.min(a,b)+" = "+d+"."],
+ ["Distingue lo observado de lo que falta averiguar sobre "+tema+".","¿Qué podrías observar sin tocar ni cambiar el lugar?","Observación","Lo que alguien ve, oye o mide y puede registrar.",
+ ["¿Qué quedó registrado?",r.unidad,"La causa exacta del cambio","Todas las condiciones del lugar"],
+ ["¿Qué pregunta sigue abierta?",incognita,"¿Cuál fue el primer valor?","¿Qué unidad usaron?"],
+ ["¿Qué ayuda a repetir la observación?","Anotar lugar y momento","Modificar el primer dato","Recordar solo el último resultado"],
+ ["¿Qué frase describe una observación?",dato,"Creo que fue fácil.","Seguro ocurrirá lo mismo mañana."],
+ "¿Por qué dos registros no responden a la pregunta «"+incognita+"»?",
+ "Dibuja lo que sí se observó y señala con una flecha lo que se contó.","Prepara una nueva ficha con fecha, lugar y observación sobre "+tema+". Deja el resultado pendiente hasta poder observarlo.","Distinguir la evidencia de una nueva pregunta. "+nota],
+ ["Propón un acuerdo para cuidar el entorno con "+actor+".","¿Qué tarea compartida has realizado en tu escuela?","Acuerdo","Decisión que varias personas se comprometen a cumplir.",
+ ["¿A quién consultarías primero sobre el caso?",actor,"Al equipo de otro evento sin relación","Solo a quienes no conocen el lugar"],
+ ["¿Qué pregunta ayuda a repartir responsabilidades?","¿Quién hará cada tarea?","¿Cuál fue el último número?","¿De qué color es el papel?"],
+ ["¿Qué práctica permite participar a todas las personas?","Escuchar por turnos","Decidir antes de escuchar","Elegir solo a quien termina primero"],
+ ["¿Qué sirve para comprobar un acuerdo?","Una lista de tareas realizadas","Una lista de deseos sin fecha","Un título sin indicaciones"],
+ "¿Qué dificultad tendrían "+actor+" si nadie se reparte las tareas?",
+ "Dibuja el lugar del caso y señala dónde hace falta una acción.","Escribe un acuerdo para "+actor+". Incluye una tarea, un responsable y cuándo revisarán su cumplimiento.","Un acuerdo realizable, con lugar, responsable y momento de revisión."],
+ ["Comunica dos momentos de "+tema+" mediante símbolos.","¿Cómo reconocerías un objeto por su silueta?","Leyenda gráfica","Clave que explica el significado de los símbolos.",
+ ["¿Cómo se distinguen los registros sin depender del color?","Con formas y etiquetas diferentes","Solo con dos tonos de verde","Con dos figuras idénticas sin texto"],
+ ["¿Qué hace la leyenda?","Explica los símbolos","Cambia las cantidades","Sustituye todos los títulos"],
+ ["¿Qué facilita leer un cartel a distancia?","Letras grandes con contraste","Texto diminuto","Fondo y texto del mismo tono"],
+ ["¿Qué prueba permite saber si se entiende el dibujo?","Pedir a otra persona que lo interprete","Ocultarlo al público","Contar los lápices usados"],
+ "¿Cómo ayudarías a alguien que confunde los colores a reconocer cada momento?",
+ "Dibuja dos símbolos distintos para "+tema+" y agrega una leyenda.","Diseña dos viñetas con los títulos «Primer registro» y «Segundo registro». Usa formas y palabras para distinguirlas.","Símbolos identificables en blanco y negro y leyenda coherente."]
+ ]:[
+ ["Escribe una recomendación argumentada sobre "+tema+".","¿Cómo distingues un dato de una opinión?","Argumento","Razón apoyada en evidencias que sostiene una postura.",
+ ["¿Qué enunciado resume la evidencia disponible?",dato,"La propuesta ya resolvió el problema.","Se probó una única causa del cambio."],
+ ["¿Qué pregunta muestra un límite de la información?",incognita,"¿Cuál es el segundo dato?","¿En qué orden se anotaron las cifras?"],
+ ["¿Qué conector introduce una reserva a la conclusión?","Sin embargo","Además","Por eso"],
+ ["¿Quién puede aprovechar mejor una recomendación sobre el caso?",actor,"Una comisión ajena al tema","Solo quien transcribió el texto"],
+ "¿Por qué afirmar «ya conocemos la causa» iría más allá de lo que dice la bitácora?",
+ "Separa dos hechos de una interpretación. Cita las palabras que justifican tu decisión.","Redacta para "+actor+" una recomendación de cuatro oraciones. Incluye los dos datos, una limitación introducida por «sin embargo» y una acción.","Usa los dos registros sin confundir coincidencia con causa y adapta el mensaje al público."],
+ ["Calcula e interpreta la reducción porcentual de "+r.unidad+".","¿Qué significa tomar un valor como el 100 %?","Reducción porcentual","Divide la diferencia entre el primer valor y multiplica por 100. Si 20 baja a 18, la reducción es 2 ÷ 20 × 100 = 10 %.",
+ ["¿Qué cantidad representa el 100 % inicial?",a,b,a+b],
+ ["¿Cuánto disminuyó el registro en unidades?",d,a+b,d+2],
+ ["¿Qué cálculo corresponde a la reducción porcentual?",d+" ÷ "+a+" × 100",a+" ÷ "+d+" × 100",d+" × "+a+" ÷ 100"],
+ ["¿Qué porcentaje disminuyó?",pct+" %",(pct+5)+" %",(pct-10)+" %"],
+ "¿Por qué la diferencia en unidades y el porcentaje de reducción expresan ideas distintas?",
+ "Completa la operación con tus datos. (Inicial − final) ÷ inicial × 100. Escribe el resultado con su símbolo.","Representa ambos datos con barras desde cero. Explica qué significa el porcentaje para "+actor+" y qué no puedes concluir.","("+a+" − "+b+") ÷ "+a+" × 100 = "+pct+" %. El conteo "+verbo+" en "+d+" unidades."],
+ ["Diseña una comparación que permita investigar "+tema+".","¿Qué condiciones deberían mantenerse iguales al repetir una observación?","Variable","Característica que puede cambiar y afectar el resultado.",
+ ["¿Qué conviene registrar en otra observación?",pista,"Número de palabras del informe","Tipo de letra del título"],
+ ["¿Cuál es la evidencia disponible?",dato,"La causa está demostrada.","Los resultados se repetirán siempre."],
+ ["¿Qué queda por investigar?",incognita,"¿Cuál es el primer registro?","¿Qué se contó o midió?"],
+ ["¿Cómo identificar un resultado poco habitual?","Repetir mediciones comparables","Conservar solo el valor esperado","Mezclar todas las mediciones sin fecha"],
+ "¿Qué explicación alternativa es compatible con los datos? Usa una pista de la nota de campo.",
+ "Formula una hipótesis sobre "+tema+" con «Si… entonces…».","Diseña una prueba. Indica qué medirás, qué mantendrás igual y cómo decidirás si tu hipótesis se sostiene.","Considerar "+pista+". Se acepta una hipótesis comprobable, sin inventar resultados."],
+ ["Compara responsabilidades y propón una decisión colectiva sobre "+tema+".","¿Quién participa en una decisión que afecta a tu comunidad?","Participación","Intervención de las personas afectadas en una decisión compartida.",
+ ["¿Qué grupo debe tener voz en esta decisión?",actor,"Solo observadores de otro lugar","Nadie que participe en la actividad"],
+ ["¿Qué permite valorar si una decisión es justa?","Comparar beneficios y cargas","Contar solo los votos del líder","Ignorar a los grupos pequeños"],
+ ["¿Qué evidencia respalda el inicio del diálogo?",dato,"La propuesta cuenta con apoyo unánime.","Toda la comunidad cambió de opinión."],
+ ["¿Qué favorece la rendición de cuentas?","Definir responsables y una fecha de revisión","Evitar dejar constancia","Cerrar la discusión sin compromisos"],
+ "¿Por qué dos personas de la comunidad podrían interpretar el mismo cambio de forma distinta?",
+ "Escribe qué necesitan "+actor+" y el equipo que realizó el registro. Compara sus prioridades.","Propón una decisión con una responsabilidad para cada grupo y un indicador que revisarán en la próxima jornada.","Contrasta dos perspectivas y explica cómo se comprobará el acuerdo."],
+ ["Diseña una composición visual que explique el cambio en "+tema+".","¿Qué hace que mires primero una parte de una imagen?","Jerarquía visual","Orden de lectura sugerido por tamaño, posición y contraste.",
+ ["¿Qué título comunica el cambio con precisión?",r.unidad+" · de "+a+" a "+b,"El problema terminó","Resultados de todas las comunidades"],
+ ["¿Qué decisión facilita comparar dos imágenes?","Mantener la escala de los símbolos","Agrandar solo la imagen preferida","Omitir el valor inicial"],
+ ["¿Qué opción permite leer la composición sin color?","Tramas y rótulos distintos","Dos tonos casi iguales","Símbolos idénticos sin leyenda"],
+ ["¿Qué pregunta prueba la jerarquía visual?","¿Qué viste primero y qué entendiste?","¿Cuánto costó el lápiz?","¿Qué día es hoy?"],
+ "¿Cómo podría un cambio en el tamaño de los símbolos exagerar la diferencia observada?",
+ "Haz dos bocetos sobre "+tema+". Cambia la posición del título y conserva los mismos valores.","Pide a un compañero que explique qué cambió al ver cada boceto. Elige uno y justifica una mejora de contraste o composición.","Compara dos bocetos fieles a la evidencia y justifica el cambio con la lectura de otra persona."]
+ ];
+ const [objetivo,previo,termino,def,...resto]=contenidos[k];
+ const [inferencia,paso,aplicacion,criterio]=resto.slice(4);
+ const preguntas=[["¿Qué se registró en la bitácora?",r.unidad,"horas de clase","fechas de entrega"],["¿Qué par conserva el orden de los registros?",a+" y "+b,b+" y "+a,a+" y "+(b+1)],...resto.slice(0,4)];
+ const claves=[];
+ const mcq=preguntas.map(([enunciado,correcta,x,y],j)=>{
+   const pos=(i+k+[0,2,1,2,0,1][j]+(r.simple?0:1))%3,ops=[x,y];
+   ops.splice(pos,0,correcta);
+   claves.push((j+3)+"."+"ABC"[pos]+" ("+correcta+")");
+   return {num:"Ítem "+(j+3),enunciado,opciones:ops.map((v,n)=>"ABC"[n]+") "+v)};
+ });
+ return {objetivo,previo,termino,def,nota,mcq,inferencia,paso,aplicacion,criterio,claves,actor};
+}
+
 function bancoNivel(grado,roles){
  return retosEGB[grado].map((_,i)=>{
  const r=retoNivel(grado,i);
  const guiasPorMateria={};
  areasProyecto.forEach((area,k)=>{
- const preguntas=[
- ["¿Qué se contó?",r.unidad,"promesas de compra","horas de clase"],
- ["¿Cuál es el primer registro?",r.a,r.b,r.a+r.b],
- ["¿Cuál es el segundo registro?",r.b,r.a,r.a+r.b],
- ["¿Cómo cambió el conteo?",r.b>r.a?"Aumentó":"Disminuyó","Se mantuvo igual",r.b>r.a?"Disminuyó":"Aumentó"],
- ["¿Qué permite comparar los registros?","Usan la misma unidad","Están en orden alfabético","Tienen títulos iguales"],
- ["¿Qué información se puede verificar?","Los dos conteos","El resultado del próximo registro","La opinión de cada visitante"]];
- const mcq=preguntas.map(([enunciado,...ops],j)=>{
- const pos=(i+j+k)%3;ops.splice(pos,0,ops.shift());
- return {num:"Ítem "+(j+3),enunciado,opciones:ops.map((v,n)=>"ABC"[n]+") "+v)};
- });
- guiasPorMateria[area]=armarGuiaViable4Sesiones({asignatura:nombreArea(area),objetivo:r.tareas[k],preguntaCentral:r.pregunta,materiales:"Papel, lápiz, regla y colores.",rolesEquipo:roles,
- previos:["¿Qué sabes sobre «"+r.tema+"»?","¿Qué dato registrarías para investigar el problema?"],
- procedenciaTexto1:"Caso escolar ficticio · "+r.tema,lecturaCompleta:"<p>"+r.lectura+"</p><p>La bitácora muestra dos registros en orden. El primero fue de "+r.a+" y el segundo de "+r.b+". Ambos cuentan "+r.unidad+".</p>",
- glosario:[{term:"Registro",def:"Dato anotado durante una observación."},{term:"Evidencia",def:"Dato que permite respaldar una idea."},{term:"Propuesta",def:"Acción que se sugiere para mejorar una situación."}],
- preguntasMcq:mcq,itemInferencia:r.pregunta,procedenciaTexto2:"Propuesta simulada del consejo estudiantil",texto2Completo:"El consejo propone "+r.accion+". Para saber si la idea funciona, sugiere hacer un tercer registro de "+r.unidad+" y explicar las condiciones de la observación. Todavía no dispone del resultado.",
- criteriosComparacion:["Quién registra o propone","Dato disponible o pendiente","Acción realizada o propuesta"],itemArgumentacion:"¿Apoyas la propuesta del consejo? Usa un dato de la bitácora y una idea del consejo.",
- aplicacionHtml:["12. Elige la información que necesitas para tu trabajo.", "13. "+r.tareas[k],"14. Explica cómo incorporarás tu aporte al producto «"+r.titulo+"»."].map((v,n)=>"<p>"+v+"</p>"+'<div class="write-lines"></div>'.repeat(n===1?6:2)).join("")});
+ const m=secuenciaArea(r,i,k);
+ const tabla='<table class="work-table"><thead><tr><th>Dato observado</th><th>Primer registro</th><th>Segundo registro</th></tr></thead><tbody><tr><td>'+r.unidad+'</td><td>'+r.a+'</td><td>'+r.b+'</td></tr></tbody></table>';
+ const guia=armarGuiaViable4Sesiones({asignatura:nombreArea(area),objetivo:m.objetivo,preguntaCentral:r.pregunta,materiales:"Papel, lápiz, regla y colores.",rolesEquipo:roles,
+ previos:["¿Qué sabes sobre «"+r.tema+"»?",m.previo],
+ procedenciaTexto1:"Caso escolar ficticio · "+r.tema,lecturaCompleta:"<p><b>Bitácora.</b> "+r.lectura+"</p>"+tabla+"<p><b>Nota de campo.</b> "+m.nota+"</p><p><b>Para recordar.</b> "+m.termino+". "+m.def+"</p>",
+ glosario:[{term:"Registro",def:"Dato anotado durante una observación."},{term:"Evidencia",def:"Dato que permite respaldar una idea."},{term:m.termino,def:m.def}],
+ preguntasMcq:m.mcq,itemInferencia:m.inferencia,procedenciaTexto2:"Propuesta ficticia del consejo estudiantil",texto2Completo:"El consejo propone "+r.accion+". Quiere escuchar a "+m.actor+" y hacer otro registro de "+r.unidad+". Todavía no dispone del resultado.",
+ criteriosComparacion:["Quién observa o propone","Dato disponible o pendiente","Acción realizada o propuesta"],
+ itemArgumentacion:r.simple?"¿Te parece útil la propuesta de "+r.accion+"? Usa un dato de la bitácora para explicar por qué.":"¿Recomendarías "+r.accion+"? Contrasta las dos fuentes, señala una limitación y explica qué dato cambiaría tu decisión.",
+ aplicacionHtml:[m.paso,m.aplicacion,"¿Cómo mostrarías tu aporte en «"+r.titulo+"»? "+(r.simple?"Añade una frase o un dibujo y explícalo.":"Justifica cómo ayudará al público a tomar una decisión.")].map((v,n)=>"<p><strong>Ítem "+(12+n)+".</strong> "+v+"</p>"+'<div class="write-lines"></div>'.repeat(n===1?6:2)).join("")});
+ guia.orientacion=m.claves.join(" · ")+". Ítem 9 y producción. "+m.criterio+" En el contraste, distinguir la bitácora de la propuesta pendiente de "+r.accion+".";
+ guiasPorMateria[area]=guia;
  });
  return {letra:LETRAS_GRUPOS[i],enfoque:ENFOQUES_REGIONALES[i].region,guiasPorMateria};
  });
@@ -1918,7 +2084,7 @@ function rubricaDesarrollo(imprimir=false, alumno=null) {
       ? '<h3>'+e(nombres[alumno])+'</h3>'+detalle(alumno,r.individuales[alumno]||{})
       : '<h3>Calificación individual · '+nombres.length+' integrantes</h3><table class="rubric-table"><thead><tr><th>Estudiante</th><th>Puntaje sobre 10</th></tr></thead><tbody>'+resumen+'</tbody></table><p>Valora cada aporte sobre 1 punto. Abre el registro de cada estudiante para anotar sus compromisos e imprimir su rúbrica.</p>'+
       nombres.map((nombre,i)=>`<fieldset style="min-width:0"><legend><span id="personaDev${i}">${i+1}. ${e(nombre)}</span> · <strong id="notaDev${i}">${notaDesarrollo(d.tipo,r,i)}</strong></legend>
-        ${/^Integrante \d+$/.test(integrantesFijos(g)[i])?`<label>Nombre de la ficha (opcional)<input value="${e(g.nombresHoja?.[i]||"")}" oninput="identificarEnHoja(${i},this.value)"></label>`:""}<div class="campos-equipo">${[4,5,7].map(k=>'<label>'+criterios[k][1]+nivel(k,i)+'</label>').join("")}</div>
+        ${/^Integrante \d+$/.test(integrantesFijos(g)[i])?`<label>Código de la ficha (opcional)<input value="${e(g.nombresHoja?.[i]||"")}" oninput="identificarEnHoja(${i},this.value)"></label>`:""}<div class="campos-equipo">${[4,5,7].map(k=>'<label>'+criterios[k][1]+nivel(k,i)+'</label>').join("")}</div>
         <details><summary>Registro e impresión · Integrante ${i+1}</summary>${detalle(i,r.individuales[i]||{})}
         <button class="btn btn-outline" onclick="imprimirEvaluacionDesarrollo(${i})">Imprimir rúbrica individual</button>${botonInstitucional('desarrollo',i)}</details></fieldset>`).join("");
     return `<h3>Rúbrica de Desarrollo · ${formato[0]}</h3>
@@ -2171,6 +2337,7 @@ function vistaSocial(modo="web"){
  ${turnos.length?`<button class="btn btn-primary" onclick="imprimirSocial('guion')">Imprimir o guardar guía y lista de cotejo</button><details><summary>Ver guía · ${turnos.length} turnos</summary>${pista}<p>${instrucciones}</p>${control}${bloques.join("")}</details>`:'<p>Completa la lista de integrantes en Investigación para distribuir los turnos.</p>'}
  <details><summary>1.1 Rúbrica del guion escrito · 10 puntos</summary>${rubrica(true)}<button class="btn btn-primary" onclick="imprimirSocial('revision')">Imprimir rúbrica del guion</button>${botonInstitucional('revision')}</details></details>
  <details><summary>2. Rúbrica de la presentación · 10 puntos</summary>${rubrica(false)}<button class="btn btn-primary" onclick="imprimirSocial('rubrica')">Imprimir rúbrica de la presentación</button>${botonInstitucional('rubrica')}</details>
+ <div class="notaPiloto"><strong>¿Cómo te fue con el proyecto?</strong> <button type="button" class="btn btn-outline" onclick="abrirEncuestaPiloto()">Responder encuesta · 2 min</button></div>
  ${viejos.length||anterior?'<details><summary>Notas anteriores del docente</summary>'+[...viejos,anterior].filter(Boolean).map(t=>'<p>'+e(t)+'</p>').join("")+'</details>':""}
  <div class="dev-acciones"><button class="btn btn-outline" onclick="cambiarPestanaProyecto('fases')">Volver a Desarrollo</button><button class="btn btn-primary" onclick="cambiarFaseActualProyecto('Socialización')">Guardar y marcar Socialización como fase actual</button></div></section>`;
 }
@@ -2364,6 +2531,16 @@ function imprimirOGuardarRubricaPdf(compartir=false) {
 
 function generarHtmlApoyoGrupo(g) {
     if (!g || g.apoyoTipo === "ninguno") return "";
+    if(Number.isInteger(g.retoIdx)&&retosEGB[proyectoActivo.grado]){
+        const r=retoNivel(proyectoActivo.grado,g.retoIdx);
+        const soporte={
+          lectura:"Lee primero la bitácora y luego la nota de campo. Señala qué se registró. Puedes explicar la idea con un dibujo y una frase.",
+          calculo:"Rodea el valor inicial ("+r.a+") y subraya el segundo ("+r.b+"). "+(r.simple?"Cuenta los pasos desde "+Math.min(r.a,r.b)+" hasta "+Math.max(r.a,r.b)+" en una recta numérica.":"Completa una casilla por vez. Diferencia [    ] ÷ inicio [    ] × 100 = [    ] %."),
+          escritura:r.simple?"Completa con palabras o dibujos. Primero ___ . Luego ___ . Al final ___ .":"Organiza tu argumento. Observamos ___ . Sin embargo, falta ___ . Por eso proponemos ___ .",
+          organizacion:"Marca una meta por sesión. □ Elegí mi rol. □ Localicé dos datos. □ Comparé las fuentes. □ Revisé mi aporte a «"+r.titulo+"»."
+        };
+        return '<div class="apoyo-box"><strong>Paso a paso.</strong> '+escaparHtml(soporte[g.apoyoTipo]||"")+' '+escaparHtml(g.apoyoDetalle||"")+'</div>';
+    }
     const textos = {
         lectura: "Apoyo de lectura: Subraya los términos en negrita del Bloque 3 y lee un apartado por turno verificando su significado en el glosario.",
         escritura: "Apoyo de escritura: Utiliza estos conectores para redactar: En primer lugar..., Según el texto..., Por otra parte..., En conclusión...",
@@ -2451,6 +2628,7 @@ function imprimirSeguimientoCompletoGrupo() {
 function imprimirSolucionarioGrupo() {
     const g = proyectoActivo.grupos[grupoActivoIdx];
     const solGrupo = Number.isInteger(g.retoIdx)&&retosEGB[proyectoActivo.grado]?Object.fromEntries(areasProyecto.map((a,k)=>{
+       if(g.guias?.[a]?.orientacion)return [a,g.guias[a].orientacion];
        const r=retoNivel(proyectoActivo.grado,g.retoIdx);
        return [a,Array.from({length:6},(_,j)=>(j+3)+"."+"ABC"[(g.retoIdx+j+k)%3]).join(" · ")+" — "+r.dato+". "+(k===1?r.resultado+". ":"")+r.tareas[k]+" Comprobar que distingan los registros de la propuesta de "+r.accion+"."];
     })):SOLUCIONARIO_DOCENTE[g.letra] || {};
