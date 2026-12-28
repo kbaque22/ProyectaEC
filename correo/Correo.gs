@@ -22,15 +22,41 @@ function brevo(path,data){
  if(data){opt.contentType='application/json';opt.payload=JSON.stringify(data);}
  return UrlFetchApp.fetch('https://api.brevo.com/v3/'+path,opt);
 }
-function autorizarDocente(){
+// Ejecutar manualmente una vez. La prueba solo permite escribir al propio correo.
+function configurarPrueba(){
+  const email=(PropertiesService.getScriptProperties().getProperty('CORREO_PRUEBA')||'').trim().toLowerCase();
+  if(!direccion(email))throw Error('Guarda tu correo personal en CORREO_PRUEBA.');
+  activar();
+  guardarModo(false,email);
+  console.log('Prueba habilitada solo para la cuenta indicada y su propio buzón.');
+}
+function guardarModo(abierto,prueba){
+  api('correoAjustes/estado','patch',{fields:{abierto:{booleanValue:abierto},prueba:{stringValue:prueba},remitente:{stringValue:cuenta()}}});
+}
+function habilitarDocentesVerificados(){
   const props=PropertiesService.getScriptProperties();
-  const uid=props.getProperty('UID'),email=props.getProperty('CORREO');
-  if(!/^[a-zA-Z0-9_-]{1,128}$/.test(uid||'')||!direccion(email))throw Error('Comprueba UID y CORREO.');
-  api('correoAutorizado/'+uid,'patch',{fields:{activo:{booleanValue:true},correo:{stringValue:email},remitente:{stringValue:cuenta()}}});
+  if(props.getProperty('AUTORIZAR_EXTERNOS')!=='SI')throw Error('Se requiere autorización para el remitente y el tratamiento de los datos.');
+  activar();
+  guardarModo(true,'');
+}
+function pausarEnvios(){guardarModo(false,'');}
+// Una reserva por intento aceptado. El documento privado limita también ejecuciones simultáneas.
+function reservarCupo(uid,dia){
+  const ruta='correoCuotas/'+dia;
+  const doc=api(ruta),fields=doc?doc.fields:{};
+  const k='u_'+uid;
+  const usados=Number(fields[k]?.integerValue||0),total=Number(fields.total?.integerValue||0);
+  if(usados>=20)return 'limite';
+  if(total>=300)return 'agotado';
+  fields[k]={integerValue:String(usados+1)};
+  fields.total={integerValue:String(total+1)};
+  const condicion=doc?'updateTime='+encodeURIComponent(doc.updateTime):'exists=false';
+  api(ruta+'?currentDocument.'+condicion,'patch',{fields});
+  return '';
 }
 function probarConexion(){
   const de=cuenta();
-  api('correoPendiente?pageSize=1&mask.fieldPaths=estado');
+  api('correoVerificado?pageSize=1&mask.fieldPaths=estado');
   console.log('Firebase conectado.');
   const res=brevo('smtp/email',{
     sender:{name:'ProyectaEC',email:de},
@@ -50,8 +76,8 @@ function activar(){
 function cambiar(doc,estado){
   const uid=doc.name.split('/').pop();
   const fields={id:doc.fields.id,creado:doc.fields.creado,estado:{stringValue:estado}};
-  if(estado==='procesando')fields.paquete=doc.fields.paquete;
-  return api('correoPendiente/'+uid+'?currentDocument.updateTime='+encodeURIComponent(doc.updateTime),'patch',{fields});
+  if(estado==='procesando')Object.assign(fields,{paquete:doc.fields.paquete,correo:doc.fields.correo,proyecto:doc.fields.proyecto});
+  return api('correoVerificado/'+uid+'?currentDocument.updateTime='+encodeURIComponent(doc.updateTime),'patch',{fields});
 }
 function escapar(s){
  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -80,16 +106,25 @@ function atender(doc,de){
    return;
  }
  if(!(edad>=0&&edad<900000)){cambiar(doc,'error');return;}
- const permiso=api('correoAutorizado/'+uid);
- const f=permiso&&permiso.fields;
- if(!f||!f.activo.booleanValue||f.remitente.stringValue!==de||!direccion(f.correo.stringValue)){cambiar(doc,'error');return;}
+ const correo=doc.fields.correo?.stringValue,proyecto=doc.fields.proyecto?.stringValue;
+ const conf=api('correoAjustes/estado')?.fields;
+ if(!direccion(correo)||!conf||conf.remitente.stringValue!==de||!/^[a-zA-Z0-9_-]{1,128}$/.test(proyecto||'')){cambiar(doc,'denegado');return;}
+ const prueba=!conf.abierto.booleanValue;
+ if(prueba&&conf.prueba.stringValue!==correo.toLowerCase()){cambiar(doc,'denegado');return;}
+ const origen=api('docentes/'+uid+'/proyectos/'+proyecto+'?mask.fieldPaths=docenteNombre&mask.fieldPaths=docenteUid');
+ if(origen?.fields?.docenteUid?.stringValue!==uid){cambiar(doc,'denegado');return;}
+ const nombre=String(origen.fields.docenteNombre?.stringValue||'Docente').replace(/[\r\n]/g,' ').slice(0,100);
  const reservado=cambiar(doc,'procesando');
  let estado='error';
  try{
    const p=JSON.parse(doc.fields.paquete.stringValue);
    const nota=validar(p);
+   if(prueba&&p.para.toLowerCase()!==correo.toLowerCase()){cambiar(reservado,'denegado');return;}
+   const limite=reservarCupo(uid,Utilities.formatDate(new Date(),'America/Guayaquil','yyyy-MM-dd'));
+   if(limite){cambiar(reservado,limite);return;}
    const pdf=armarPDF(p,nota);
-   const data={sender:{name:'ProyectaEC',email:de},to:[{email:p.para}],subject:p.asunto.trim(),textContent:p.mensaje,htmlContent:'<html><body><p>'+escapar(p.mensaje).replace(/\n/g,'<br>')+'</p></body></html>',attachment:[{name:'Rubrica-ProyectaEC.pdf',content:Utilities.base64Encode(pdf.getBytes())}]};
+   const texto='Adjuntamos tu rúbrica de '+FASES[p.tipo]+'.\nCalificación: '+nota+' / 10\n\nDocente: '+nombre+' ('+correo+')';
+   const data={sender:{name:'ProyectaEC',email:de},to:[{email:p.para}],subject:p.asunto.trim(),textContent:texto,htmlContent:'<html><body><p>'+escapar(texto).replace(/\n/g,'<br>')+'</p></body></html>',attachment:[{name:'Rubrica-ProyectaEC.pdf',content:Utilities.base64Encode(pdf.getBytes())}]};
    estado='revisar';
    const res=brevo('smtp/email',data),code=res.getResponseCode();
    if(code===201&&JSON.parse(res.getContentText()).messageId)estado='enviado';
@@ -102,7 +137,7 @@ function procesar(){
  if(!lock.tryLock(1000))return;
  try{
    const de=cuenta();
-   const filas=api(':runQuery','post',{structuredQuery:{from:[{collectionId:'correoPendiente'}],where:{fieldFilter:{field:{fieldPath:'estado'},op:'IN',value:{arrayValue:{values:[{stringValue:'pendiente'},{stringValue:'procesando'}]}}}},limit:20}});
-   for(const fila of filas)if(fila.document)atender(fila.document,de);
+   const filas=api(':runQuery','post',{structuredQuery:{from:[{collectionId:'correoVerificado'}],where:{fieldFilter:{field:{fieldPath:'estado'},op:'IN',value:{arrayValue:{values:[{stringValue:'pendiente'},{stringValue:'procesando'}]}}}},limit:20}});
+   for(const fila of filas)if(fila.document){try{atender(fila.document,de);}catch(e){console.warn('Solicitud sin confirmar. Revisar permisos y estado.');}}
  }finally{lock.releaseLock();}
 }

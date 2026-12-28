@@ -21,7 +21,7 @@ const paquete={...paqueteEvaluacion('desarrollo',0),para:'prueba@example.org'};
 let envios=0,activo=false,version=0;
 paquete.asunto='Asunto personalizado';
 global.PropertiesService={getScriptProperties:()=>({getProperty:()=> 'mock'})};
-global.Utilities={base64Encode:()=> 'UERG'};
+global.Utilities={formatDate:()=> 'hoy',base64Encode:()=> 'UERG'};
 global.UrlFetchApp={fetch:(url,opt)=>{
  assert.equal(url,'https://api.brevo.com/v3/smtp/email');
  const m=JSON.parse(opt.payload);
@@ -30,14 +30,31 @@ global.UrlFetchApp={fetch:(url,opt)=>{
  return {getResponseCode:()=>201,getContentText:()=>JSON.stringify({messageId:'demo'})};
 }};
 armarPDF=()=>({getBytes:()=>[]});
+let cuota=null,ultimo='',propietario='abc',prueba='';
 api=(url,method,data)=>{
- if(!method)return {fields:{activo:{booleanValue:activo},remitente:{stringValue:'test@example.org'},correo:{stringValue:'docente@example.org'}}};
+ if(url.startsWith('correoCuotas/')){
+   if(method)cuota={fields:structuredClone(data.fields),updateTime:'123'};
+   return structuredClone(cuota);
+ }
+ if(url.startsWith('docentes/'))return {fields:{docenteUid:{stringValue:propietario},docenteNombre:{stringValue:'Docente'}}};
+ if(!method)return {fields:{abierto:{booleanValue:activo},remitente:{stringValue:'test@example.org'},prueba:{stringValue:prueba}}};
  assert(url.endsWith('='+version));
+ ultimo=data.fields.estado.stringValue;
  return {fields:data.fields,name:'x/abc',updateTime:String(++version)};
 };
-const doc={name:'x/abc',fields:{creado:{timestampValue:new Date().toISOString()},estado:{stringValue:'pendiente'},paquete:{stringValue:JSON.stringify(paquete)}},updateTime:'0'};
-atender(doc,'test@example.org');assert.equal(envios,0);
-activo=true;doc.updateTime='1';atender(doc,'test@example.org');assert.equal(envios,1);
+const doc={name:'x/abc',fields:{correo:{stringValue:'docente@example.org'},proyecto:{stringValue:'pry_1'},creado:{timestampValue:new Date().toISOString()},estado:{stringValue:'pendiente'},paquete:{stringValue:JSON.stringify(paquete)}},updateTime:'0'};
+const ejecutar=()=>{doc.updateTime=String(version);atender(doc,'test@example.org');return ultimo};
+assert.equal(ejecutar(),'denegado');
+prueba='docente@example.org';assert.equal(ejecutar(),'denegado');
+doc.fields.correo.stringValue=prueba=paquete.para;
+assert.equal(ejecutar(),'enviado');assert.equal(envios,1);
 assert.throws(()=>atender(doc,'test@example.org'));assert.equal(envios,1);
+activo=true;doc.fields.correo.stringValue='docente@example.org';
+propietario='otra';assert.equal(ejecutar(),'denegado');
+propietario='abc';for(let i=1;i<20;i++)assert.equal(ejecutar(),'enviado');
+assert.equal(ejecutar(),'limite');assert.equal(envios,20);
+assert.equal(reservarCupo('otro','hoy'),'');
+cuota.fields.total.integerValue='300';assert.equal(reservarCupo('otro','hoy'),'agotado');
+cuota=null;assert.equal(reservarCupo('abc','siguiente'),'');
 console.log('Pruebas simuladas correctas')
 `);
