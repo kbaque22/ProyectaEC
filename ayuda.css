@@ -2,3 +2,26 @@
 @media(max-width:560px){main{padding:12px}section,aside,header{padding:15px}section p{margin:9px 0}}
 @page{size:A4;margin:14mm}
 @media print{nav,footer{display:none}body,main,header,aside,section,span,h2{color:black;background:white;padding:0;border:none;margin:0;max-width:100%;font:12pt/1.21 "Times New Roman",serif}h1{font-size:16pt}h2,span,header b{font-weight:bold}section,aside{margin:10pt 0}section p{margin:3pt 0}span{display:inline}span:after{content:". "}a{color:black}}
+[hidden]{display:none!important}
+#recorrido{padding:20px;border-top:4px solid #0b766d}
+.pasos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px}
+.pasos button{background:#eef2f9;color:#42546c;font-size:.8rem;padding:8px 10px}
+.pasos button.pasado{background:#dcf5ed;color:#0b6354}
+.pasos button[aria-current]{background:#193878;color:white}
+.practica{display:grid;grid-template-columns:1fr 1.18fr;gap:22px;align-items:center}
+.explica #numero{font-size:.8rem;letter-spacing:.1em;color:#096c62}
+.explica h2,#resultado h2{font-size:1.55rem;line-height:1.25;margin:8px 0 12px}
+#recorrido p{margin:6px 0}#detalle{margin-top:14px;color:#263e57}summary{color:#13488c;font-weight:650;cursor:pointer}
+.pantalla{background:#f4f7fb;border:1px solid #cfdae6;border-radius:12px;overflow:hidden;font-size:.92rem}
+.miniCab{padding:12px 15px;color:white;font-weight:700;background:linear-gradient(110deg,#1e3a8a,#0f766e)}
+#muestra{margin:12px;padding:14px;background:white;border-radius:8px;border-top:4px solid #1e3a8a;color:#1e3a8a}
+.miniLabel{margin-top:10px;font-weight:600;font-size:.83rem}
+.miniCampo{margin:4px 0 10px;color:#263e57;padding:7px 9px;border:1px solid #c4d1e2;border-radius:6px;overflow-wrap:anywhere}
+.ejemplo{font-size:.85rem;color:#435474}
+.objetivo{outline:3px solid #df812b;outline-offset:3px;margin:12px 0 5px;max-width:100%}
+.objetivo:hover,.objetivo:focus-visible{background:#133987;outline-color:#a15008}
+.pieVista{font-size:.82rem;text-align:center;color:#624226;padding:0 8px 6px}
+.movimiento{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;margin-top:18px}
+#retroceder,#reiniciar{background:#eef2f9;color:#183d78}#retroceder:disabled{opacity:.45}
+@media(max-width:690px){.practica{grid-template-columns:1fr;gap:12px}#recorrido{padding:12px}.pasos button{font-size:.75rem;padding:7px}.explica h2{font-size:1.3rem}.miniCab{font-size:.82rem}.pasos{margin-bottom:10px}}
+@media print{#recorrido,#apoyoResumen,.soloWeb{display:none!important}}
